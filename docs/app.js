@@ -1,6 +1,8 @@
 import { analyze } from '../src/analyze.js';
 import { fetchArticle, WikipediaError } from '../src/wikipedia.js';
-import { DEFAULT_MIN_WORDS, parseMinWords, reportQuery, groupBySection } from './report.js';
+import {
+  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, groupBySection, talkPageText,
+} from './report.js';
 
 const STRINGS = {
   uk: {
@@ -35,6 +37,13 @@ const STRINGS = {
     pastedTitle: 'Вставлений текст',
     checked: (date) => `Перевірено ${date}`,
     revision: 'версія',
+    tabTitle: (title, pct) => `${title}: ${pct}% · ${STRINGS.uk.pageTitle}`,
+    copyLink: 'Скопіювати посилання',
+    copyTalk: 'Скопіювати для сторінки обговорення',
+    copiedLink: 'Посилання на звіт скопійовано.',
+    copiedTalk: 'Список для сторінки обговорення скопійовано.',
+    copyFailed: 'Скопіювати автоматично не вдалося. Текст виділено в полі нижче, скопіюйте його вручну.',
+    copyFieldLabel: 'Текст для копіювання',
     percentLabel: 'абзаців мають джерело',
     total: 'Абзаців',
     sourced: 'З джерелами',
@@ -94,6 +103,13 @@ const STRINGS = {
     pastedTitle: 'Pasted text',
     checked: (date) => `Checked ${date}`,
     revision: 'revision',
+    tabTitle: (title, pct) => `${title}: ${pct}% · ${STRINGS.en.pageTitle}`,
+    copyLink: 'Copy link',
+    copyTalk: 'Copy for a talk page',
+    copiedLink: 'Link to the report copied.',
+    copiedTalk: 'List for the talk page copied.',
+    copyFailed: "Couldn't copy automatically. The text is selected in the box below, copy it by hand.",
+    copyFieldLabel: 'Text to copy',
     percentLabel: 'of paragraphs have a citation',
     total: 'Paragraphs',
     sourced: 'With citations',
@@ -292,10 +308,12 @@ function renderMessage() {
 function renderReport() {
   const report = state.report;
   if (!report) {
+    document.title = t('pageTitle');
     els.report.replaceChildren();
     return;
   }
   const { lang, title, revid, result } = report;
+  document.title = t('tabTitle', lang ? title : t('pastedTitle'), result.sourcedPercent);
   const n = result.minWords;
   const listed = result.paragraphs.filter((p) => !p.sourced && p.words > n);
   const short = result.paragraphs.filter((p) => !p.sourced && p.words <= n);
@@ -307,6 +325,10 @@ function renderReport() {
     lang ? h('p', { class: 'meta' },
       `${t('checked', report.checkedAt.toLocaleDateString(state.ui, { dateStyle: 'long' }))} · ${t('revision')} `,
       h('a', { href: `https://${host(lang)}/w/index.php?oldid=${revid}` }, String(revid))) : null,
+    lang ? h('div', { class: 'actions' },
+      h('button', { type: 'button', id: 'copy-link', class: 'secondary' }, t('copyLink')),
+      h('button', { type: 'button', id: 'copy-talk', class: 'secondary' }, t('copyTalk'))) : null,
+    lang ? h('div', { id: 'copy-fallback' }) : null,
     h('p', { class: 'percent' }, h('strong', {}, `${result.sourcedPercent}%`), t('percentLabel')),
     h('ul', { class: 'counters' },
       ...[
@@ -433,6 +455,29 @@ els.report.addEventListener('submit', (event) => {
   renderMessage();
   renderReport();
   $('min-words').focus();
+});
+
+// Copies to the clipboard; when the browser refuses, shows the text selected for a manual copy.
+async function copy(text, doneKey) {
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy-fallback').replaceChildren();
+    state.message = { key: doneKey, args: [] };
+  } catch {
+    const area = h('textarea', { id: 'copy-text', readonly: '', rows: '6' });
+    area.value = text;
+    $('copy-fallback').replaceChildren(h('label', { class: 'label', for: 'copy-text' }, t('copyFieldLabel')), area);
+    area.focus();
+    area.select();
+    state.message = { key: 'copyFailed', args: [] };
+  }
+  renderMessage();
+}
+
+els.report.addEventListener('click', (event) => {
+  const id = event.target.closest('button')?.id;
+  if (id === 'copy-link') copy(location.href, 'copiedLink');
+  else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
 });
 
 // Section overview links move focus to their group heading, so keyboard users land there too.

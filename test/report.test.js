@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMinWords, reportQuery, groupBySection } from '../docs/report.js';
+import { parseMinWords, reportQuery, groupBySection, talkPageText } from '../docs/report.js';
 
 test('parseMinWords accepts positive whole numbers only', () => {
   assert.equal(parseMinWords('60'), 60);
@@ -20,4 +20,30 @@ test('groupBySection keeps article order and splits repeated sections', () => {
     [null, [1, 2]], ['A', [3]], ['B', [4]], ['A', [5]],
   ]);
   assert.deepEqual(groupBySection([]), []);
+});
+
+const result = {
+  minWords: 40,
+  flagged: [
+    { index: 1, section: null, words: 45, excerpt: 'Вступний абзац…' },
+    { index: 7, section: 'Історія', words: 62, excerpt: 'Перші згадки' },
+  ],
+};
+
+test('talk-page text is Ukrainian on uk.wikipedia', () => {
+  assert.equal(talkPageText({ lang: 'uk', title: 'Київ', revid: 123, result }), [
+    'Абзаци без джерел понад 40 сл. у статті [[Київ]], версія [[Special:PermanentLink/123|123]]. Знайдено за допомогою [https://github.com/consagenik/unsourced-finder unsourced-finder].',
+    '* [[Київ|вступ]]: «Вступний абзац…» (слів: 45)',
+    '* [[Київ#Історія|Історія]]: «Перші згадки» (слів: 62)',
+  ].join('\n'));
+});
+
+test('talk-page text is English on every other wiki', () => {
+  for (const lang of ['en', 'de']) {
+    assert.equal(talkPageText({ lang, title: 'Kyiv', revid: 9, result: { ...result, minWords: 60 } }), [
+      'Paragraphs without citations over 60 words in [[Kyiv]], revision [[Special:PermanentLink/9|9]]. Found with [https://github.com/consagenik/unsourced-finder unsourced-finder].',
+      '* [[Kyiv|lead]]: "Вступний абзац…" (45 words)',
+      '* [[Kyiv#Історія|Історія]]: "Перші згадки" (62 words)',
+    ].join('\n'), lang);
+  }
 });
