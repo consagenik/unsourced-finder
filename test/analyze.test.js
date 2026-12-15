@@ -56,6 +56,16 @@ test('markdown [1] and [^1] are sources', () => {
   assert.equal(md(`${words(50)} [^note-a] кінець`).sourcedParagraphs, 1);
 });
 
+test('markdown reference-style links are not citations', () => {
+  const r = md(`${words(44)} [текст][1]`);
+  assert.equal(r.sourcedParagraphs, 0);
+  assert.equal(r.flagged.length, 1);
+  assert.equal(r.flagged[0].words, 45);
+  assert.equal(md('слово [текст][1] кінець', { minWords: 0 }).flagged[0].excerpt, 'слово текст кінець');
+  // Adjacent citations still count: the first one is not preceded by `]`.
+  assert.equal(md(`${words(44)}.[1][2]`).sourcedParagraphs, 1);
+});
+
 test('efn, links and lookalikes are not sources', () => {
   for (const [label, r] of [
     ['efn', wiki(`${words(50)}.{{efn|Примітка<ref>в примітці</ref>}}`)],

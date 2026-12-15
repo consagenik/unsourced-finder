@@ -249,13 +249,14 @@ function markdownHeading(line) {
 }
 
 function markdownCitations(raw) {
-  return { hasSource: /\[\d+\](?!\()|\[\^[^\]\s]+\]/.test(raw), markers: 0 };
+  return { hasSource: /(?<!\])\[\d+\](?!\()|\[\^[^\]\s]+\]/.test(raw), markers: 0 };
 }
 
 function visibleMarkdown(s) {
   return s
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[(?!\^|\d+\])([^\]]*)\]\[[^\]]*\]/g, '$1')
     .replace(/\[\^[^\]\s]+\]|\[\d+\]/g, '')
     .replace(/[*_`]/g, '');
 }
