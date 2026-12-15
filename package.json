@@ -1,0 +1,13 @@
+{
+  "name": "unsourced-finder",
+  "version": "0.1.0",
+  "description": "Finds paragraphs without citations in Wikipedia wikitext or Markdown",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
