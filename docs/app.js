@@ -1,4 +1,5 @@
 import { analyze } from '../src/analyze.js';
+import { fetchArticle, WikipediaError } from '../src/wikipedia.js';
 
 const STRINGS = {
   uk: {
@@ -26,10 +27,13 @@ const STRINGS = {
     notFound: (title, host) => `На ${host} немає статті «${title}». Перевірте назву й мову.`,
     network: (host) => `Не вдалося зв'язатися з ${host}. Перевірте з'єднання з інтернетом і спробуйте ще раз.`,
     apiError: (info) => `Вікіпедія відповіла помилкою: ${info}`,
+    rateLimited: 'Вікіпедія зараз отримує забагато запитів. Спробуйте ще раз за хвилину.',
     empty: (title) => `У статті «${title}» немає жодного абзацу з текстом, тож рахувати нічого.`,
     emptyText: 'У вставленому тексті немає жодного абзацу, тож рахувати нічого.',
     notWiki: 'Це посилання не веде на статтю Вікіпедії. Текст з іншого сайту можна вставити в режимі «Власний текст».',
     pastedTitle: 'Вставлений текст',
+    checked: (date) => `Перевірено ${date}`,
+    revision: 'версія',
     percentLabel: 'абзаців мають джерело',
     total: 'Абзаців',
     sourced: 'З джерелами',
@@ -68,10 +72,13 @@ const STRINGS = {
     notFound: (title, host) => `There is no article "${title}" on ${host}. Check the title and the language.`,
     network: (host) => `Could not reach ${host}. Check your internet connection and try again.`,
     apiError: (info) => `Wikipedia returned an error: ${info}`,
+    rateLimited: 'Wikipedia is getting too many requests right now. Try again in a minute.',
     empty: (title) => `"${title}" has no paragraphs with text, so there is nothing to count.`,
     emptyText: 'The pasted text has no paragraphs, so there is nothing to count.',
     notWiki: 'This link does not lead to a Wikipedia article. To check text from another site, paste it in "Your own text" mode.',
     pastedTitle: 'Pasted text',
+    checked: (date) => `Checked ${date}`,
+    revision: 'revision',
     percentLabel: 'of paragraphs have a citation',
     total: 'Paragraphs',
     sourced: 'With citations',
@@ -169,18 +176,24 @@ async function api(lang, params, signal) {
 async function checkArticle(lang, title, signal) {
   state.message = { key: 'loading', args: [title] };
   renderMessage();
-  const data = await api(lang, { action: 'parse', page: title, prop: 'wikitext', redirects: '1' }, signal);
-  if (data.error) {
-    throw ['missingtitle', 'invalidtitle'].includes(data.error.code)
-      ? new Problem('notFound', title, host(lang))
-      : new Problem('apiError', data.error.info);
+  let article;
+  try {
+    article = await fetchArticle(lang, title, { signal });
+  } catch (e) {
+    if (!(e instanceof WikipediaError)) throw e;
+    throw {
+      notFound: () => new Problem('notFound', title, host(lang)),
+      network: () => new Problem('network', host(lang)),
+      rateLimited: () => new Problem('rateLimited'),
+    }[e.code]?.() ?? new Problem('apiError', e.info ?? e.message);
   }
-  const resolved = data.parse.title;
+  const resolved = article.title;
   history.replaceState(null, '', `?wiki=${encodeURIComponent(lang)}&page=${encodeURIComponent(resolved)}`);
   els.page.value = resolved;
-  const result = analyze(data.parse.wikitext, { format: 'wikitext' });
+  const result = analyze(article.wikitext, { format: 'wikitext' });
   if (!result.totalParagraphs) throw new Problem('empty', resolved);
-  show({ lang, title: resolved, result }, { key: 'done', args: [resolved] });
+  const report = { lang, title: resolved, revid: article.revid, text: article.wikitext, checkedAt: new Date(), result };
+  show(report, { key: 'done', args: [resolved] });
 }
 
 async function randomArticle(signal) {
@@ -253,13 +266,16 @@ function renderReport() {
     els.report.replaceChildren();
     return;
   }
-  const { lang, title, result } = report;
+  const { lang, title, revid, result } = report;
   const n = result.minWords;
   const heading = h('h2', { id: 'report-heading', tabindex: '-1' },
     lang ? h('a', { href: articleUrl(lang, title), lang }, title) : t('pastedTitle'));
 
   const parts = [
     heading,
+    lang ? h('p', { class: 'meta' },
+      `${t('checked', report.checkedAt.toLocaleDateString(state.ui, { dateStyle: 'long' }))} · ${t('revision')} `,
+      h('a', { href: `https://${host(lang)}/w/index.php?oldid=${revid}` }, String(revid))) : null,
     h('p', { class: 'percent' }, h('strong', {}, `${result.sourcedPercent}%`), t('percentLabel')),
     h('ul', { class: 'counters' },
       ...[
@@ -290,7 +306,7 @@ function renderReport() {
       h('p', { class: 'excerpt', lang }, f.excerpt),
       lang ? h('a', { href: paragraphUrl(lang, title, f.section, f.excerpt) }, t('open')) : null));
   }
-  els.report.replaceChildren(...parts);
+  els.report.replaceChildren(...parts.filter(Boolean));
 }
 
 function articleUrl(lang, title) {
@@ -338,7 +354,7 @@ els.pasteForm.addEventListener('submit', (event) => {
     const result = analyze(els.text.value);
     history.replaceState(null, '', location.pathname);
     if (!result.totalParagraphs) throw new Problem('emptyText');
-    show({ lang: null, title: null, result }, { key: 'doneText', args: [] });
+    show({ lang: null, title: null, text: els.text.value, result }, { key: 'doneText', args: [] });
   }, els.text);
 });
 
