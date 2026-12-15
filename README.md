@@ -17,13 +17,22 @@
 Потрібен Node.js 20 або новіший, залежностей немає.
 
 ```sh
-node src/cli.js examples/gaps.wiki                  # звіт українською
-node src/cli.js examples/gaps.wiki --min-words 60   # інший поріг слів
-node src/cli.js examples/notes.md --json            # результат у JSON
-node --test                                         # тести
+node src/cli.js examples/gaps.wiki                    # звіт українською
+node src/cli.js examples/gaps.wiki --lang en          # звіт англійською
+node src/cli.js examples/gaps.wiki examples/notes.md  # звіт для кожного файлу
+cat examples/notes.md | node src/cli.js -             # текст зі стандартного вводу
+node src/cli.js --wiki uk Київ                        # стаття з Вікіпедії за назвою
+node src/cli.js examples/gaps.wiki --min-words 60     # інший поріг слів
+node src/cli.js examples/notes.md --json              # результат у JSON
+node src/cli.js --help                                # довідка
+node --test                                           # тести
 ```
 
-Формат визначається за розширенням (`.wiki`, `.wikitext`, `.md`, `.markdown`), для інших файлів за вмістом.
+Формат визначається за розширенням (`.wiki`, `.wikitext`, `.md`, `.markdown`), для інших файлів і стандартного вводу за вмістом. Якщо якийсь файл не вдалося прочитати, решта звітів однаково друкується, а команда завершується з кодом 1.
+
+Назву статті з пробілами для `--wiki` беріть у лапки: `--wiki en "New York City"`. Звіт починається з назви статті після переадресацій і посилання на версію, яку перевірено.
+
+`--json` тепер повертає ще й `paragraphs`: усі враховані абзаци з повним текстом і позначкою `sourced`, чи є в абзаці джерело. Для кількох файлів результат буде масивом, де в кожного звіту є поле `file`. З `--wiki` додаються `wiki`, `title` і `revid`.
 
 ### Як рахується
 
@@ -38,7 +47,7 @@ node --test                                         # тести
 
 - Примітка в абзаці ще не означає, що джерело надійне або що воно підтверджує текст.
 - Вікірозмітка розбирається спрощено. Вкладені чи незвичні шаблони можуть збити підрахунок.
-- Шаблони, які виводять текст (`{{convert}}`, `{{lang}}`), викидаються, тож їхній текст не входить ні в кількість слів, ні в уривки.
+- Текст лишається тільки від шаблонів, які інструмент знає: `{{lang}}`, `{{convert}}`, `{{ill}}`, `{{нп}}`, `{{nowrap}}` і ще кількох. Будь-який інший шаблон викидається разом із текстом, який він виводить.
 - Вступ статті часто навмисно має менше приміток (WP:LEADCITE), тому позначені абзаци вступу варто оцінювати окремо.
 - Блоки коду в Markdown рахуються як абзаци.
 - Посилання «Відкрити у Вікіпедії» веде до абзацу через текстовий фрагмент (`#:~:text=`). Якщо браузер його не підтримує або текст не збігся, сторінка відкриється на початку розділу.
@@ -62,13 +71,22 @@ A finished report opens from a single link, for example [the report for the arti
 Needs Node.js 20 or newer, no dependencies.
 
 ```sh
-node src/cli.js examples/gaps.wiki                  # report (in Ukrainian)
-node src/cli.js examples/gaps.wiki --min-words 60   # a different word limit
-node src/cli.js examples/notes.md --json            # result as JSON
-node --test                                         # tests
+node src/cli.js examples/gaps.wiki                    # report (in Ukrainian)
+node src/cli.js examples/gaps.wiki --lang en          # report in English
+node src/cli.js examples/gaps.wiki examples/notes.md  # a report for each file
+cat examples/notes.md | node src/cli.js -             # text from standard input
+node src/cli.js --wiki en Kyiv                        # a Wikipedia article by title
+node src/cli.js examples/gaps.wiki --min-words 60     # a different word limit
+node src/cli.js examples/notes.md --json              # result as JSON
+node src/cli.js --help                                # help
+node --test                                           # tests
 ```
 
-The format comes from the extension (`.wiki`, `.wikitext`, `.md`, `.markdown`); other files are detected by their content.
+The format comes from the extension (`.wiki`, `.wikitext`, `.md`, `.markdown`); other files and standard input are detected by their content. If a file can't be read, the other reports still print and the command exits with code 1.
+
+Quote a `--wiki` title that has spaces: `--wiki en "New York City"`. The report starts with the article's title after redirects and a link to the revision that was checked.
+
+`--json` now also returns `paragraphs`: every counted paragraph with its full text and a `sourced` flag that says whether it has a citation. With several files the result is an array, and each report in it has a `file` field. `--wiki` adds `wiki`, `title` and `revid`.
 
 ### How it counts
 
@@ -83,7 +101,7 @@ The format comes from the extension (`.wiki`, `.wikitext`, `.md`, `.markdown`); 
 
 - A footnote in a paragraph does not mean the source is reliable or that it supports the text.
 - The wikitext parsing is simplified. Nested or unusual templates can throw the count off.
-- Templates that print text, such as `{{convert}}` or `{{lang}}`, are dropped, so their text is missing from word counts and excerpts.
+- Only templates the tool knows keep their text: `{{lang}}`, `{{convert}}`, `{{ill}}`, `{{nowrap}}` and a few others. Any other template is dropped together with the text it prints.
 - The lead is often cited less on purpose (WP:LEADCITE), so flagged lead paragraphs need judgment.
 - Markdown code blocks count as paragraphs.
 - The "Open in Wikipedia" link jumps to the paragraph with a text fragment (`#:~:text=`). When the browser does not support it or the text does not match, the page opens at the start of the section.
