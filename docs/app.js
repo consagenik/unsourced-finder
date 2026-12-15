@@ -1,5 +1,6 @@
 import { analyze } from '../src/analyze.js';
 import { fetchArticle, WikipediaError } from '../src/wikipedia.js';
+import { groupBySection } from './report.js';
 
 const STRINGS = {
   uk: {
@@ -38,12 +39,22 @@ const STRINGS = {
     total: 'Абзаців',
     sourced: 'З джерелами',
     flagged: (n) => `Без джерел, понад ${n} слів`,
+    short: (n) => `Без джерел, не більше ${n} слів`,
     markers: 'Позначок «потрібне джерело»',
+    addsUp: (a, b, c, total) => `З джерелами, довгі без джерел і короткі без джерел разом: ${a} + ${b} + ${c} = ${total}, тобто всі абзаци.`,
     threshold: (n) => `У список потрапляє абзац, де понад ${n} слів і немає жодної примітки.`,
     flaggedHeading: 'Абзаци без джерел',
     lead: 'Вступ',
+    leadNote: 'Вступ часто навмисно спирається на джерела з основного тексту статті (WP:LEADCITE), тож ці абзаци варто оцінювати окремо.',
+    overviewLabel: 'Перейти до розділу:',
+    paragraphOf: (i, total) => `Абзац ${i} з ${total}`,
     words: 'слів',
     itemMarkers: 'позначок «потрібне джерело»',
+    hasSource: 'є джерело',
+    noSource: 'без джерела',
+    wholeParagraph: 'Показати весь абзац',
+    shortHeading: (n) => `Короткі абзаци без джерел (${n})`,
+    markersHeading: (n) => `Абзаци з позначкою «потрібне джерело» (${n})`,
     open: 'Відкрити у Вікіпедії',
     none: (n) => `Абзаців понад ${n} слів без джерел немає.`,
   },
@@ -83,12 +94,22 @@ const STRINGS = {
     total: 'Paragraphs',
     sourced: 'With citations',
     flagged: (n) => `No citation, over ${n} words`,
+    short: (n) => `No citation, ${n} words or fewer`,
     markers: 'Citation needed tags',
+    addsUp: (a, b, c, total) => `With citations, long ones without and short ones without together: ${a} + ${b} + ${c} = ${total}, which is every paragraph.`,
     threshold: (n) => `A paragraph is listed when it has more than ${n} words and no footnote.`,
     flaggedHeading: 'Paragraphs without citations',
     lead: 'Lead',
+    leadNote: 'A lead often relies on citations further down in the article on purpose (WP:LEADCITE), so judge these paragraphs separately.',
+    overviewLabel: 'Jump to a section:',
+    paragraphOf: (i, total) => `Paragraph ${i} of ${total}`,
     words: 'words',
     itemMarkers: 'citation needed tags',
+    hasSource: 'has a citation',
+    noSource: 'no citation',
+    wholeParagraph: 'Show the whole paragraph',
+    shortHeading: (n) => `Short paragraphs without citations (${n})`,
+    markersHeading: (n) => `Paragraphs with citation needed tags (${n})`,
     open: 'Open in Wikipedia',
     none: (n) => `No paragraph over ${n} words is missing a citation.`,
   },
@@ -268,6 +289,8 @@ function renderReport() {
   }
   const { lang, title, revid, result } = report;
   const n = result.minWords;
+  const listed = result.paragraphs.filter((p) => !p.sourced && p.words > n);
+  const short = result.paragraphs.filter((p) => !p.sourced && p.words <= n);
   const heading = h('h2', { id: 'report-heading', tabindex: '-1' },
     lang ? h('a', { href: articleUrl(lang, title), lang }, title) : t('pastedTitle'));
 
@@ -281,31 +304,57 @@ function renderReport() {
       ...[
         [t('total'), result.totalParagraphs],
         [t('sourced'), result.sourcedParagraphs],
-        [t('flagged', n), result.flagged.length],
+        [t('flagged', n), listed.length],
+        [t('short', n), short.length],
         [t('markers'), result.citationNeeded],
       ].map(([label, value]) => h('li', {}, `${label}: `, h('strong', {}, String(value))))),
+    h('p', {}, t('addsUp', result.sourcedParagraphs, listed.length, short.length, result.totalParagraphs)),
     h('p', {}, t('threshold', n)),
     h('h3', {}, t('flaggedHeading')),
   ];
-  if (!result.flagged.length) parts.push(h('p', {}, t('none', n)));
+  if (!listed.length) parts.push(h('p', {}, t('none', n)));
 
-  // Consecutive flagged paragraphs of one section form a group, in article order.
-  let list = null;
-  let current;
-  for (const f of result.flagged) {
-    if (!list || f.section !== current) {
-      current = f.section;
-      parts.push(f.section === null ? h('h4', {}, t('lead')) : h('h4', { lang }, f.section));
-      list = h('ol', { class: 'flagged' });
-      parts.push(list);
-    }
-    const meta = [`#${f.index}`, `${t('words')}: ${f.words}`];
-    if (f.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${f.citationNeeded}`);
-    list.append(h('li', {},
+  const item = (p, withSource) => {
+    const meta = [t('paragraphOf', p.index, result.totalParagraphs), `${t('words')}: ${p.words}`];
+    if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
+    if (withSource) meta.push(p.sourced ? t('hasSource') : t('noSource'));
+    return h('li', {},
       h('p', { class: 'meta' }, meta.join(' · ')),
-      h('p', { class: 'excerpt', lang }, f.excerpt),
-      lang ? h('a', { href: paragraphUrl(lang, title, f.section, f.excerpt) }, t('open')) : null));
+      h('p', { class: 'excerpt', lang }, p.excerpt),
+      p.text !== p.excerpt
+        ? h('details', {}, h('summary', {}, t('wholeParagraph')), h('p', { class: 'excerpt', lang }, p.text))
+        : null,
+      lang ? h('a', { href: paragraphUrl(lang, title, p.section, p.excerpt) }, t('open')) : null);
+  };
+  const sectionHeading = (section, attrs = {}) => (section === null
+    ? h('h4', attrs, t('lead'))
+    : h('h4', { ...attrs, lang }, section));
+
+  const groups = groupBySection(listed);
+  if (groups.length) {
+    parts.push(
+      h('p', { id: 'overview-label', class: 'meta' }, t('overviewLabel')),
+      h('nav', { 'aria-labelledby': 'overview-label' },
+        h('ul', { class: 'overview' }, ...groups.map((g, i) => h('li', {},
+          h('a', { href: `#group-${i + 1}`, lang: g.section === null ? null : lang }, g.section ?? t('lead')),
+          `: ${g.items.length}`)))),
+    );
   }
+  groups.forEach((g, i) => parts.push(
+    sectionHeading(g.section, { id: `group-${i + 1}`, tabindex: '-1' }),
+    g.section === null ? h('p', { class: 'meta' }, t('leadNote')) : null,
+    h('ol', { class: 'flagged' }, ...g.items.map((p) => item(p, false))),
+  ));
+
+  const collapsed = (summary, paragraphs, withSource) => h('details', { class: 'more' },
+    h('summary', {}, summary),
+    ...groupBySection(paragraphs).flatMap((g) => [
+      sectionHeading(g.section),
+      h('ol', { class: 'flagged' }, ...g.items.map((p) => item(p, withSource))),
+    ]));
+  if (short.length) parts.push(collapsed(t('shortHeading', short.length), short, false));
+  const marked = result.paragraphs.filter((p) => p.citationNeeded > 0);
+  if (marked.length) parts.push(collapsed(t('markersHeading', marked.length), marked, true));
   els.report.replaceChildren(...parts.filter(Boolean));
 }
 
@@ -347,6 +396,14 @@ els.wikiForm.addEventListener('submit', (event) => {
 });
 
 els.random.addEventListener('click', () => run(randomArticle, els.page));
+
+// Section overview links move focus to their group heading, so keyboard users land there too.
+els.report.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#group-"]');
+  if (!link) return;
+  event.preventDefault();
+  $(link.getAttribute('href').slice(1))?.focus();
+});
 
 els.pasteForm.addEventListener('submit', (event) => {
   event.preventDefault();
