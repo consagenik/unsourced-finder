@@ -14,6 +14,8 @@
 
 Під назвою статті у звіті стоять дата перевірки й номер перевіреної версії. Посилання на звіт завжди відкриває поточну версію статті, тож за тиждень цифри можуть бути інші. Поріг слів можна змінити прямо у звіті, тоді в посиланні з'явиться `min=`, наприклад `&min=60`. Кнопки під назвою копіюють посилання на звіт або список абзаців у вікірозмітці для сторінки обговорення.
 
+Мову інтерфейсу сторінка бере з параметра `ui=` (`uk` або `en`), далі з вашого попереднього вибору, а якщо його немає, з мов браузера. Посилання на звіт завжди містить `ui=`. Розділ Вікіпедії, якого немає в списку, можна вибрати через «Інша…» і код з адреси, наприклад `be`. У режимі «Власний текст» можна відкрити або перетягнути файл `.wiki`, `.md` чи `.txt`. Поки ви вводите назву, сторінка підказує статті, а коли статті з такою назвою немає, пропонує схожі.
+
 ### Командний рядок
 
 Потрібен Node.js 20 або новіший, залежностей немає.
@@ -69,6 +71,8 @@ The page: https://consagenik.github.io/unsourced-finder/docs/
 A finished report opens from a single link, for example [the report for the article «Київ»](https://consagenik.github.io/unsourced-finder/docs/?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2). Put your own values in `wiki` (the language edition) and `page` (the article title). An article from outside Wikipedia can be pasted on the page as text.
 
 Under the article title the report shows when it was checked and which revision it read. A report link always opens the current version of the article, so the numbers may differ a week later. The word threshold can be changed in the report itself, and the link then gets `min=`, for example `&min=60`. The buttons under the title copy the report link or a wikitext list of the paragraphs for the article's talk page.
+
+The page takes its interface language from the `ui=` parameter (`uk` or `en`), then from your last choice, and failing that from the browser's languages. A report link always carries `ui=`. A Wikipedia that is not in the list can be picked with "Other…" and the code from its address, such as `be`. In "Your own text" mode you can open or drop a `.wiki`, `.md` or `.txt` file. While you type a title the page suggests articles, and when no article has that title it offers similar ones.
 
 ### Command line
 
