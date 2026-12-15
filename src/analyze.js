@@ -18,7 +18,7 @@ const PRINT_LAST = new Set(['lang', 'transl']);
 const PRINT_SECOND_OR_FIRST = new Set(['нп', 'не перекладено']);
 const CONVERT = new Set(['convert', 'cvt']);
 const RANGE_WORDS = new Set(['to', 'and', 'or', 'by', 'x', '-', '–', 'до', 'і']);
-const FILE_LINK =/^\s*(?:file|image|файл|зображення|category|категорія)\s*:/iu;
+const FILE_LINK = /^\s*(?:file|image|файл|зображення|category|категорія)\s*:/iu;
 const ENTITIES = {
   nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '–', mdash: '—',
   minus: '−', thinsp: ' ', ensp: ' ', emsp: ' ', hellip: '…', laquo: '«', raquo: '»',
@@ -290,7 +290,7 @@ function wikiCitations(raw) {
 function visibleWikitext(s) {
   s = dropRefs(s);
   return decodeEntities(printTemplates(s)
-    .replace(/\[\[([^[\]|]*)(?:\|([^[\]]*))?\]\]/g, (_, target, label) => (label ?? target).replace(/^:/, ''))
+    .replace(/\[\[([^[\]|]*)(?:\|((?:[^[\]]|\[[^[\]]*\])*))?\]\]/g, (_, target, label) => (label ?? target).replace(/^:/, ''))
     .replace(/\[(?:https?:)?\/\/[^\s\]]+(?:\s+([^\]]*))?\]/gi, (_, label) => label ?? '')
     .replace(/'{2,}/g, '')
     .replace(/<br\s*\/?>/gi, ' ')

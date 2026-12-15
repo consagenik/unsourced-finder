@@ -327,3 +327,7 @@ test('a source template is still not text and still a source', () => {
   assert.equal(r.paragraphs[0].text, words(5));
   assert.equal(r.sourcedParagraphs, 1);
 });
+
+test('a wikilink label may contain brackets', () => {
+  assert.equal(wiki('звук [[Неогублений голосний|[ɨ]]] і [[a|b [c] d]]').paragraphs[0].text, 'звук [ɨ] і b [c] d');
+});
