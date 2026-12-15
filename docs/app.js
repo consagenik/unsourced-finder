@@ -3,7 +3,7 @@ import {
   fetchArticle, randomTitles, searchTitles, suggestTitles, WikipediaError,
 } from '../src/wikipedia.js';
 import {
-  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, groupBySection, talkPageText,
+  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, groupBySection, talkPageText, formatFromName,
 } from './report.js';
 
 const STRINGS = {
@@ -22,10 +22,18 @@ const STRINGS = {
     emptyTitle: 'Введіть назву статті або посилання на неї.',
     emptyPaste: 'Вставте текст статті.',
     langLabel: 'Мова Вікіпедії',
+    langOther: 'Інша…',
+    langCodeLabel: 'Код мовного розділу',
+    langCodeHint: 'Як в адресі: be, ja, pt',
+    langCodeInvalid: 'Потрібен код з адреси Вікіпедії, наприклад be або zh-yue.',
     submit: 'Перевірити',
     random: 'Випадкова стаття',
     textLabel: 'Текст статті',
     textHint: 'Вікірозмітка або Markdown, формат визначиться сам.',
+    fileLabel: 'Або відкрийте файл',
+    fileHint: '.wiki, .md або .txt до 5 МБ. Файл можна й перетягнути в поле з текстом.',
+    fileTooBig: 'Файл більший за 5 МБ, тому його не відкрито.',
+    fileUnreadable: 'Не вдалося прочитати файл.',
     submitText: 'Перевірити текст',
     loading: (title) => `Завантажую «${title}»…`,
     loadingRandom: 'Шукаю випадкову статтю…',
@@ -92,10 +100,18 @@ const STRINGS = {
     emptyTitle: 'Enter an article title or a link to it.',
     emptyPaste: 'Paste the article text.',
     langLabel: 'Wikipedia language',
+    langOther: 'Other…',
+    langCodeLabel: 'Language code',
+    langCodeHint: 'As in the address: be, ja, pt',
+    langCodeInvalid: 'Enter the code from the Wikipedia address, such as be or zh-yue.',
     submit: 'Check',
     random: 'Random article',
     textLabel: 'Article text',
     textHint: 'Wikitext or Markdown, the format is detected automatically.',
+    fileLabel: 'Or open a file',
+    fileHint: '.wiki, .md or .txt, up to 5 MB. You can also drop the file onto the text box.',
+    fileTooBig: 'The file is over 5 MB, so it was not opened.',
+    fileUnreadable: "Couldn't read the file.",
     submitText: 'Check text',
     loading: (title) => `Loading "${title}"…`,
     loadingRandom: 'Picking a random article…',
@@ -150,6 +166,7 @@ const STRINGS = {
 };
 
 const LANG_CODE = /^[a-z][a-z0-9-]{1,15}$/;
+const MAX_FILE = 5 * 1024 * 1024;
 const URL_LIKE = /^(?:https?:\/\/|[\w-]+(?:\.[\w-]+)+\/)/i;
 // Wikipedia asks tools to name themselves; browsers do not let a page set User-Agent.
 const HEADERS = { 'Api-User-Agent': 'unsourced-finder (https://github.com/consagenik/unsourced-finder)' };
@@ -161,11 +178,16 @@ const els = {
   wikiForm: $('wiki-form'),
   page: $('page'),
   lang: $('wiki-lang'),
+  langOther: $('lang-other'),
+  langCode: $('wiki-code'),
+  langCodeError: $('wiki-code-error'),
   random: $('random'),
   suggestions: $('page-suggestions'),
   examples: $('examples'),
   pasteForm: $('paste-form'),
   text: $('text'),
+  file: $('file'),
+  fileError: $('file-error'),
   status: $('status'),
   report: $('report'),
 };
@@ -262,8 +284,7 @@ async function checkArticle(lang, title, signal) {
 
 // Takes up to three random articles in turn and keeps the first with at least three
 // paragraphs, so a stub or a disambiguation page is skipped; else the last one fetched.
-async function randomArticle(signal) {
-  const lang = els.lang.value;
+async function randomArticle(lang, signal) {
   state.message = { key: 'loadingRandom', args: [] };
   renderMessage();
   let titles;
@@ -348,6 +369,30 @@ function renderMessage() {
 function validity() {
   els.page.setCustomValidity(els.page.value.trim() ? '' : t('emptyTitle'));
   els.text.setCustomValidity(els.text.value.trim() ? '' : t('emptyPaste'));
+}
+
+// The wiki language: a listed one, or the code typed under "Other…"; null when that code is invalid.
+function selectedLang() {
+  if (els.lang.value !== 'other') return els.lang.value;
+  const code = els.langCode.value.trim().toLowerCase();
+  return LANG_CODE.test(code) ? code : null;
+}
+
+// selectedLang() that also shows the inline message for an invalid code.
+function currentLang() {
+  const lang = selectedLang();
+  if (lang) els.langCode.removeAttribute('aria-invalid');
+  else els.langCode.setAttribute('aria-invalid', 'true');
+  els.langCodeError.textContent = lang ? '' : t('langCodeInvalid');
+  if (!lang) els.langCode.focus();
+  return lang;
+}
+
+function selectLang(code) {
+  const known = code !== 'other' && [...els.lang.options].some((o) => o.value === code);
+  els.lang.value = known ? code : 'other';
+  if (!known) els.langCode.value = code;
+  els.langOther.hidden = known;
 }
 
 function setTitle(value) {
@@ -475,18 +520,32 @@ for (const radio of document.querySelectorAll('input[name="mode"]')) {
 
 els.wikiForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  const input = parseInput(els.page.value, els.lang.value);
+  // A pasted URL brings its own language; a title needs a valid one from the form.
+  const lang = URL_LIKE.test(els.page.value.trim()) ? '' : currentLang();
+  if (lang === null) return;
+  const input = parseInput(els.page.value, lang);
   run(async (signal) => {
     if (!input) throw new Problem('notWiki');
-    if ([...els.lang.options].some((o) => o.value === input.lang)) els.lang.value = input.lang;
+    selectLang(input.lang);
     await checkArticle(input.lang, input.title, signal);
   }, els.page);
 });
 
-els.random.addEventListener('click', () => run(randomArticle, els.page));
+els.random.addEventListener('click', () => {
+  const lang = currentLang();
+  if (lang) run((signal) => randomArticle(lang, signal), els.page);
+});
+
+els.lang.addEventListener('change', () => {
+  els.langOther.hidden = els.lang.value !== 'other';
+});
+els.langCode.addEventListener('input', () => {
+  els.langCode.removeAttribute('aria-invalid');
+  els.langCodeError.textContent = '';
+});
 
 const runArticle = (lang, title) => {
-  if ([...els.lang.options].some((o) => o.value === lang)) els.lang.value = lang;
+  selectLang(lang);
   setTitle(title);
   run((signal) => checkArticle(lang, title, signal), els.page);
 };
@@ -518,7 +577,8 @@ els.page.addEventListener('input', () => {
     return;
   }
   if ([...els.suggestions.options].some((o) => o.value === els.page.value)) return;
-  const lang = els.lang.value;
+  const lang = selectedLang();
+  if (!lang) return;
   searchTimer = setTimeout(async () => {
     const controller = new AbortController();
     searchController = controller;
@@ -546,7 +606,7 @@ els.report.addEventListener('submit', (event) => {
   }
   const report = state.report;
   state.minWords = value;
-  report.result = analyze(report.text, { format: report.lang ? 'wikitext' : undefined, minWords: value });
+  report.result = analyze(report.text, { format: report.format, minWords: value });
   if (report.lang) history.replaceState(null, '', reportQuery(report.lang, report.title, value));
   state.message = { key: 'thresholdDone', args: [value] };
   renderMessage();
@@ -585,14 +645,49 @@ els.report.addEventListener('click', (event) => {
   $(link.getAttribute('href').slice(1))?.focus();
 });
 
-els.pasteForm.addEventListener('submit', (event) => {
-  event.preventDefault();
+// Analyzes the text box; format undefined means detect it from the text.
+function checkText(format) {
   run(async () => {
-    const result = analyze(els.text.value, { minWords: state.minWords });
+    const result = analyze(els.text.value, { format, minWords: state.minWords });
     history.replaceState(null, '', location.pathname);
     if (!result.totalParagraphs) throw new Problem('emptyText');
-    show({ lang: null, title: null, text: els.text.value, result }, { key: 'doneText', args: [] });
+    show({ lang: null, title: null, text: els.text.value, format, result }, { key: 'doneText', args: [] });
   }, els.text);
+}
+
+els.pasteForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  checkText(undefined);
+});
+
+// A chosen or dropped file goes into the text box and is analyzed right away.
+async function openFile(file) {
+  els.fileError.textContent = '';
+  if (!file) return;
+  if (file.size > MAX_FILE) {
+    els.fileError.textContent = t('fileTooBig');
+    return;
+  }
+  try {
+    els.text.value = await file.text();
+  } catch {
+    els.fileError.textContent = t('fileUnreadable');
+    return;
+  }
+  validity();
+  checkText(formatFromName(file.name));
+}
+
+els.file.addEventListener('change', () => openFile(els.file.files[0]));
+// Dropped text still lands in the box as usual; only a dropped file is taken over.
+const hasFile = (event) => event.dataTransfer?.types.includes('Files');
+els.text.addEventListener('dragover', (event) => {
+  if (hasFile(event)) event.preventDefault();
+});
+els.text.addEventListener('drop', (event) => {
+  if (!hasFile(event)) return;
+  event.preventDefault();
+  openFile(event.dataTransfer.files[0]);
 });
 
 applyStrings();
@@ -602,7 +697,7 @@ const startLang = params.get('wiki');
 const startPage = params.get('page');
 state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
 if (startLang && LANG_CODE.test(startLang) && startPage) {
-  if ([...els.lang.options].some((o) => o.value === startLang)) els.lang.value = startLang;
-  els.page.value = startPage;
+  selectLang(startLang);
+  setTitle(startPage);
   run((signal) => checkArticle(startLang, startPage, signal), els.page);
 }

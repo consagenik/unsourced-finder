@@ -14,6 +14,12 @@ export function reportQuery(lang, title, minWords) {
   return `?wiki=${encodeURIComponent(lang)}&page=${encodeURIComponent(title)}${min}`;
 }
 
+// A file's format from its extension, as the CLI maps it; undefined means detect from the text.
+const FORMATS = { wiki: 'wikitext', wikitext: 'wikitext', md: 'markdown', markdown: 'markdown' };
+export function formatFromName(name) {
+  return FORMATS[name.match(/\.([^.]+)$/)?.[1].toLowerCase()];
+}
+
 // Consecutive paragraphs of one section form a group, in article order.
 export function groupBySection(paragraphs) {
   const groups = [];

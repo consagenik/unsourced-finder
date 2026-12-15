@@ -47,3 +47,14 @@ test('talk-page text is English on every other wiki', () => {
     ].join('\n'), lang);
   }
 });
+
+import { formatFromName } from '../docs/report.js';
+
+test('formatFromName maps extensions like the CLI', () => {
+  assert.equal(formatFromName('gaps.wiki'), 'wikitext');
+  assert.equal(formatFromName('a.WIKITEXT'), 'wikitext');
+  assert.equal(formatFromName('notes.md'), 'markdown');
+  assert.equal(formatFromName('x.y.markdown'), 'markdown');
+  assert.equal(formatFromName('article.txt'), undefined);
+  assert.equal(formatFromName('README'), undefined);
+});

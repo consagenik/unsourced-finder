@@ -64,6 +64,8 @@
   .status.error { color: var(--error); font-weight: 600; }
   .status .suggest { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin-top: 0.5rem; color: var(--text); font-weight: normal; }
   .examples { margin: 0.4rem 0 0; }
+  .file { margin-top: 0.75rem; }
+  .file input { max-width: 100%; }
   #report h2 { font-size: 1.4rem; line-height: 1.3; margin: 1.5rem 0 0.5rem; overflow-wrap: anywhere; }
   #report h2:focus-visible { outline-offset: 4px; }
   .percent { margin: 0.5rem 0; }
@@ -125,7 +127,14 @@
             <option value="pl" lang="pl">Polski (pl)</option>
             <option value="es" lang="es">Español (es)</option>
             <option value="it" lang="it">Italiano (it)</option>
+            <option value="other" data-i18n="langOther"></option>
           </select>
+        </div>
+        <div class="field-lang" id="lang-other" hidden>
+          <label class="label" for="wiki-code" data-i18n="langCodeLabel"></label>
+          <p class="hint" id="wiki-code-hint" data-i18n="langCodeHint"></p>
+          <input type="text" id="wiki-code" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="wiki-code-hint wiki-code-error">
+          <p class="field-error" id="wiki-code-error"></p>
         </div>
       </div>
       <p class="hint examples" id="examples"><span data-i18n="tryLabel"></span> <a href="?wiki=uk&amp;page=%D0%9A%D0%B8%D1%97%D0%B2" lang="uk">Київ</a> · <a href="?wiki=en&amp;page=Kyiv" lang="en">Kyiv</a></p>
@@ -139,6 +148,12 @@
       <label class="label" for="text" data-i18n="textLabel"></label>
       <p class="hint" id="text-hint" data-i18n="textHint"></p>
       <textarea id="text" name="text" required spellcheck="false" aria-describedby="text-hint"></textarea>
+      <div class="file">
+        <label class="label" for="file" data-i18n="fileLabel"></label>
+        <p class="hint" id="file-hint" data-i18n="fileHint"></p>
+        <input type="file" id="file" accept=".wiki,.wikitext,.md,.markdown,.txt" aria-describedby="file-hint file-error">
+        <p class="field-error" id="file-error"></p>
+      </div>
       <div class="actions">
         <button type="submit" class="primary" data-i18n="submitText"></button>
       </div>
