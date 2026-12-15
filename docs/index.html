@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Абзаци без джерел у статтях Вікіпедії</title>
+<meta name="description" content="Показує, які абзаци статті у Вікіпедії не мають жодної примітки, щоб рецензент знав, що перевіряти першим.">
+<style>
+  :root {
+    color-scheme: light;
+    --text: #1b1b1b;
+    --muted: #4d4d4d;
+    --bg: #ffffff;
+    --line: #6f6f6f;
+    --rule: #d6d6d6;
+    --accent: #0645ad;
+    --error: #b00020;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  header { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0; }
+  .intro { margin: 0.75rem 0 0; }
+  a { color: var(--accent); }
+  fieldset { border: 0; padding: 0; margin: 1.5rem 0 1rem; min-width: 0; }
+  legend { font-weight: 600; padding: 0; margin-bottom: 0.25rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+  .choice { display: inline-flex; gap: 0.4rem; align-items: center; }
+  .choice input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+  .label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+  .hint { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.4rem; }
+  input[type="text"], select, textarea {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    background: var(--bg);
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  textarea { min-height: 12rem; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; }
+  .field { flex: 1 1 14rem; min-width: 0; }
+  .field-lang { flex: 0 1 12rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
+  button {
+    font: inherit;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .primary { background: var(--accent); color: #ffffff; }
+  .secondary { background: var(--bg); color: var(--accent); }
+  button:disabled { opacity: 0.6; cursor: progress; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .status { min-height: 1.5em; margin: 1.25rem 0; }
+  .status.error { color: var(--error); font-weight: 600; }
+  #report h2 { font-size: 1.4rem; line-height: 1.3; margin: 1.5rem 0 0.5rem; overflow-wrap: anywhere; }
+  #report h2:focus-visible { outline-offset: 4px; }
+  .percent { margin: 0.5rem 0; }
+  .percent strong { display: block; font-size: 3rem; line-height: 1.1; }
+  .counters { list-style: none; padding: 0; margin: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+  #report h3 { font-size: 1.15rem; margin: 2rem 0 0.25rem; }
+  #report h4 { font-size: 1rem; margin: 1.5rem 0 0.25rem; overflow-wrap: anywhere; }
+  .flagged { list-style: none; padding: 0; margin: 0; }
+  .flagged li { border-top: 1px solid var(--rule); padding: 0.6rem 0; }
+  .meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .excerpt { margin: 0.3rem 0; padding-left: 0.75rem; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
+</style>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 data-i18n="heading"></h1>
+    <button type="button" id="ui-toggle" class="secondary" data-i18n="toggle"></button>
+  </header>
+  <p class="intro" data-i18n="intro"></p>
+
+  <main>
+    <fieldset>
+      <legend data-i18n="modeLegend"></legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="mode" value="wiki" checked> <span data-i18n="modeWiki"></span></label>
+        <label class="choice"><input type="radio" name="mode" value="paste"> <span data-i18n="modePaste"></span></label>
+      </div>
+    </fieldset>
+
+    <form id="wiki-form">
+      <div class="row">
+        <div class="field">
+          <label class="label" for="page" data-i18n="pageLabel"></label>
+          <p class="hint" id="page-hint" data-i18n="pageHint"></p>
+          <input type="text" id="page" name="page" required autocomplete="off" spellcheck="false" aria-describedby="page-hint">
+        </div>
+        <div class="field-lang">
+          <label class="label" for="wiki-lang" data-i18n="langLabel"></label>
+          <select id="wiki-lang" name="wiki">
+            <option value="uk" lang="uk" selected>Українська (uk)</option>
+            <option value="en" lang="en">English (en)</option>
+            <option value="de" lang="de">Deutsch (de)</option>
+            <option value="fr" lang="fr">Français (fr)</option>
+            <option value="pl" lang="pl">Polski (pl)</option>
+            <option value="es" lang="es">Español (es)</option>
+            <option value="it" lang="it">Italiano (it)</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary" data-i18n="submit"></button>
+        <button type="button" id="random" class="secondary" data-i18n="random"></button>
+      </div>
+    </form>
+
+    <form id="paste-form" hidden>
+      <label class="label" for="text" data-i18n="textLabel"></label>
+      <p class="hint" id="text-hint" data-i18n="textHint"></p>
+      <textarea id="text" name="text" required spellcheck="false" aria-describedby="text-hint"></textarea>
+      <div class="actions">
+        <button type="submit" class="primary" data-i18n="submitText"></button>
+      </div>
+    </form>
+
+    <p id="status" class="status" role="status"></p>
+    <section id="report" aria-labelledby="report-heading" aria-busy="false"></section>
+  </main>
+</div>
+</body>
+</html>
