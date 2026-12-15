@@ -16,3 +16,8 @@ Finds paragraphs without citations in an article (Wikipedia wikitext or Markdown
 - `src/cli.js`: `node src/cli.js <file> [--min-words N] [--json]`.
 - `examples/`: sample inputs next to their exact expected CLI output.
 - `test/`: `node:test` suites; `test/fixtures/` holds CLI edge-case files.
+- `docs/`: the web page (`index.html` with inline CSS, `app.js`), no libraries, no build.
+
+## Pages
+- GitHub Pages publishes the whole repo from the root of main: the page is at `/docs/` and `docs/app.js` imports `../src/analyze.js`. Never copy the core into `docs/`; no `.nojekyll` (README renders as the site root).
+- Local: `python3 -m http.server 8765 --bind 127.0.0.1` from the repo root, then open http://127.0.0.1:8765/docs/.
