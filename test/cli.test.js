@@ -66,3 +66,55 @@ for (const [label, args] of [
     assert.equal(r.stderr.trim().split('\n').length, 1);
   });
 }
+
+test('--lang en prints the English report', () => {
+  const r = cli('--lang', 'en', 'examples/gaps.wiki');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, readFileSync(join(root, 'examples/gaps.expected.en.txt'), 'utf8'));
+});
+
+test('several files: one report each, a missing one fails at the end', () => {
+  const r = cli('examples/gaps.wiki', 'examples/nope.wiki', 'examples/notes.md');
+  assert.equal(r.status, 1);
+  const expected = (f) => readFileSync(join(root, f), 'utf8');
+  assert.equal(r.stdout, `${expected('examples/gaps.expected.txt')}\n${expected('examples/notes.expected.txt')}`);
+  assert.equal(r.stderr, 'Не можу прочитати файл: examples/nope.wiki\n');
+});
+
+test('several files with --json print an array with file names', () => {
+  const r = cli('examples/gaps.wiki', 'examples/notes.md', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), [
+    { file: 'examples/gaps.wiki', ...analyze(readFileSync(join(root, 'examples/gaps.wiki'), 'utf8'), { format: 'wikitext' }) },
+    { file: 'examples/notes.md', ...analyze(readFileSync(join(root, 'examples/notes.md'), 'utf8'), { format: 'markdown' }) },
+  ]);
+});
+
+test('- reads stdin with an auto-detected format', () => {
+  const input = readFileSync(join(root, 'examples/notes.md'), 'utf8');
+  const r = spawnSync(process.execPath, ['src/cli.js', '-'], { cwd: root, encoding: 'utf8', input });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, readFileSync(join(root, 'examples/notes.expected.txt'), 'utf8').replace('notes.md', 'stdin'));
+});
+
+test('--help prints usage and exits 0', () => {
+  for (const flag of ['--help', '-h']) {
+    const r = cli(flag);
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /--wiki/);
+    assert.equal(r.stderr, '');
+  }
+  assert.match(cli('--help', '--lang', 'en').stdout, /^Usage:/);
+});
+
+for (const [label, args] of [
+  ['--lang fr', ['examples/gaps.wiki', '--lang', 'fr']],
+  ['--lang en and a missing file', ['examples/nope.wiki', '--lang', 'en']],
+]) {
+  test(`exits 1 on ${label}`, () => {
+    const r = cli(...args);
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, '');
+    assert.equal(r.stderr.trim().split('\n').length, 1);
+  });
+}
