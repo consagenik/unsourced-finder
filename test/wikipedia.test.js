@@ -67,3 +67,56 @@ test('an abort passes through unchanged', async () => {
   };
   await assert.rejects(fetchArticle('en', 'Kyiv', { signal: controller.signal }), (e) => e === reason);
 });
+
+import { randomTitles, searchTitles, suggestTitles } from '../src/wikipedia.js';
+
+const helpers = [
+  ['randomTitles', () => randomTitles('uk', 5), { query: { random: [{ title: 'А' }, { title: 'Б' }] } }, ['А', 'Б'],
+    { action: 'query', list: 'random', rnnamespace: '0', rnlimit: '5' }, { query: { random: [] } }, []],
+  ['searchTitles', () => searchTitles('uk', 'Київсь'), ['Київсь', ['Київська область', 'Київська Русь'], [], []], ['Київська область', 'Київська Русь'],
+    { action: 'opensearch', search: 'Київсь', namespace: '0', limit: '8' }, ['Київсь', [], [], []], []],
+  ['suggestTitles', () => suggestTitles('uk', 'Кийв'),
+    { query: { searchinfo: { suggestion: 'київ' }, search: [{ title: 'Київ' }, { title: 'Київська Русь' }, { title: 'Київщина' }] } },
+    ['київ', 'Київська Русь', 'Київщина'],
+    { action: 'query', list: 'search', srsearch: 'Кийв', srlimit: '3', srinfo: 'suggestion' }, { query: { search: [] } }, []],
+];
+
+for (const [name, run, body, expected, params, emptyBody, emptyExpected] of helpers) {
+  test(`${name}: request, result, empty result`, async () => {
+    const calls = stub(() => json(body));
+    assert.deepEqual(await run(), expected);
+    const { url } = calls[0];
+    assert.equal(url.origin + url.pathname, 'https://uk.wikipedia.org/w/api.php');
+    assert.deepEqual(Object.fromEntries(url.searchParams), { ...params, format: 'json', formatversion: '2', origin: '*' });
+    stub(() => json(emptyBody));
+    assert.deepEqual(await run(), emptyExpected);
+  });
+
+  test(`${name}: 429, rejected fetch, abort`, async () => {
+    stub(() => new Response('', { status: 429 }));
+    await rejectsWith(run(), 'rateLimited');
+    stub(() => Promise.reject(new TypeError('fetch failed')));
+    await rejectsWith(run(), 'network');
+    const reason = new DOMException('The operation was aborted.', 'AbortError');
+    globalThis.fetch = async () => {
+      throw reason;
+    };
+    await assert.rejects(run(), (e) => e === reason);
+  });
+}
+
+test('helpers pass headers and signal, and check the language code', async () => {
+  const calls = stub(() => json(['x', ['A'], [], []]));
+  const headers = { 'Api-User-Agent': 'test' };
+  const { signal } = new AbortController();
+  await searchTitles('en', 'A', { headers, signal });
+  assert.equal(calls[0].opts.headers, headers);
+  assert.equal(calls[0].opts.signal, signal);
+  await rejectsWith(randomTitles('en.evil.com/x?', 5), 'notFound');
+  assert.equal(calls.length, 1);
+});
+
+test('suggestTitles drops a suggestion that repeats a hit', async () => {
+  stub(() => json({ query: { searchinfo: { suggestion: 'Kyiv' }, search: [{ title: 'Kyiv' }, { title: 'Kyiv Oblast' }] } }));
+  assert.deepEqual(await suggestTitles('en', 'Kyiw'), ['Kyiv', 'Kyiv Oblast']);
+});

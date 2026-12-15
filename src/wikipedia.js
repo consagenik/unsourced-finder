@@ -1,4 +1,4 @@
-// Fetches an article's wikitext from the Wikipedia API.
+// Reads from the Wikipedia API: article wikitext, random titles, title search and suggestions.
 // Browser-safe: only fetch, no fs or process.
 
 export class WikipediaError extends Error {
@@ -12,11 +12,10 @@ export class WikipediaError extends Error {
 
 const isAbort = (e, signal) => e?.name === 'AbortError' || signal?.aborted;
 
-export async function fetchArticle(lang, title, { signal, headers } = {}) {
+// One API call: the parsed JSON, or a WikipediaError. Abort errors pass through unchanged.
+async function call(lang, params, { signal, headers } = {}) {
   if (!/^[a-z][a-z0-9-]{1,15}$/.test(lang)) throw new WikipediaError('notFound');
-  const query = new URLSearchParams({
-    action: 'parse', page: title, prop: 'wikitext|revid', redirects: '1', format: 'json', formatversion: '2', origin: '*',
-  });
+  const query = new URLSearchParams({ ...params, format: 'json', formatversion: '2', origin: '*' });
   let body;
   let res;
   try {
@@ -37,6 +36,32 @@ export async function fetchArticle(lang, title, { signal, headers } = {}) {
     const notFound = data.error.code === 'missingtitle' || data.error.code === 'invalidtitle';
     throw new WikipediaError(notFound ? 'notFound' : 'api', data.error.info);
   }
-  if (!data.parse) throw new WikipediaError('api', `HTTP ${res.status}`);
+  return { data, status: res.status };
+}
+
+export async function fetchArticle(lang, title, opts) {
+  const { data, status } = await call(lang, { action: 'parse', page: title, prop: 'wikitext|revid', redirects: '1' }, opts);
+  if (!data.parse) throw new WikipediaError('api', `HTTP ${status}`);
   return { title: data.parse.title, revid: data.parse.revid, wikitext: data.parse.wikitext };
+}
+
+// Up to n random article titles (main namespace).
+export async function randomTitles(lang, n, opts) {
+  const { data, status } = await call(lang, { action: 'query', list: 'random', rnnamespace: '0', rnlimit: String(n) }, opts);
+  if (!Array.isArray(data.query?.random)) throw new WikipediaError('api', `HTTP ${status}`);
+  return data.query.random.map((r) => r.title);
+}
+
+// Up to 8 article titles that start with the prefix.
+export async function searchTitles(lang, prefix, opts) {
+  const { data } = await call(lang, { action: 'opensearch', search: prefix, namespace: '0', limit: '8' }, opts);
+  return Array.isArray(data[1]) ? data[1] : [];
+}
+
+// Up to 3 titles for a query that found no article: the search suggestion first, then the top hits.
+export async function suggestTitles(lang, query, opts) {
+  const { data } = await call(lang, { action: 'query', list: 'search', srsearch: query, srlimit: '3', srinfo: 'suggestion' }, opts);
+  const titles = [data.query?.searchinfo?.suggestion, ...(data.query?.search ?? []).map((s) => s.title)];
+  const seen = new Set();
+  return titles.filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).slice(0, 3);
 }
