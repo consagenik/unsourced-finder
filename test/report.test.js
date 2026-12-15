@@ -58,3 +58,26 @@ test('formatFromName maps extensions like the CLI', () => {
   assert.equal(formatFromName('article.txt'), undefined);
   assert.equal(formatFromName('README'), undefined);
 });
+
+import { reportQuery as query, withUi, pickUi } from '../docs/report.js';
+
+test('reportQuery carries ui when given', () => {
+  assert.equal(query('uk', 'Київ', 40, 'en'), '?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2&ui=en');
+  assert.equal(query('en', 'Kyiv', 60, 'uk'), '?wiki=en&page=Kyiv&min=60&ui=uk');
+});
+
+test('withUi sets ui and keeps the rest as written', () => {
+  assert.equal(withUi('?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2&ui=uk&min=60', 'en'), '?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2&min=60&ui=en');
+  assert.equal(withUi('', 'uk'), '?ui=uk');
+  assert.equal(withUi('?ui=en', 'uk'), '?ui=uk');
+});
+
+test('pickUi: parameter, then stored choice, then browser languages', () => {
+  assert.equal(pickUi({ param: 'uk', stored: 'en', languages: ['en'] }), 'uk');
+  assert.equal(pickUi({ param: 'fr', stored: 'en', languages: ['uk'] }), 'en');
+  assert.equal(pickUi({ param: null, stored: null, languages: ['en-GB', 'uk-UA'] }), 'uk');
+  assert.equal(pickUi({ param: null, stored: null, languages: ['uk'] }), 'uk');
+  assert.equal(pickUi({ param: null, stored: null, languages: ['en-GB', 'ukr'] }), 'en');
+  assert.equal(pickUi({ param: null, stored: null, languages: [] }), 'en');
+  assert.equal(pickUi({}), 'en');
+});

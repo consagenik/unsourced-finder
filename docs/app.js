@@ -3,7 +3,7 @@ import {
   fetchArticle, randomTitles, searchTitles, suggestTitles, WikipediaError,
 } from '../src/wikipedia.js';
 import {
-  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, groupBySection, talkPageText, formatFromName,
+  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName,
 } from './report.js';
 
 const STRINGS = {
@@ -192,8 +192,30 @@ const els = {
   report: $('report'),
 };
 const buttons = [...document.querySelectorAll('form button')];
+const radios = [...document.querySelectorAll('input[name="mode"]')];
 
-const state = { ui: 'uk', message: null, report: null, controller: null, minWords: DEFAULT_MIN_WORDS };
+// Each mode keeps its own last report and message; state.report and state.message are the shown mode's.
+const state = {
+  ui: 'uk',
+  mode: 'wiki',
+  byMode: { wiki: { report: null, message: null }, paste: { report: null, message: null } },
+  get report() { return this.byMode[this.mode].report; },
+  set report(value) { this.byMode[this.mode].report = value; },
+  get message() { return this.byMode[this.mode].message; },
+  set message(value) { this.byMode[this.mode].message = value; },
+  controller: null,
+  busy: false,
+  minWords: DEFAULT_MIN_WORDS,
+};
+
+// The last 10 articles, so Back and Forward show a report without fetching it again.
+const cache = new Map();
+const cacheKey = (lang, title) => `${lang}|${title}`;
+function remember(lang, article) {
+  cache.delete(cacheKey(lang, article.title));
+  cache.set(cacheKey(lang, article.title), article);
+  if (cache.size > 10) cache.delete(cache.keys().next().value);
+}
 
 function t(key, ...args) {
   const value = STRINGS[state.ui][key];
@@ -249,7 +271,9 @@ function problemFrom(e, lang) {
 // Fetches an article. A missing one becomes notFound, with search suggestions when asked for.
 async function loadArticle(lang, title, signal, { suggest = false } = {}) {
   try {
-    return await fetchArticle(lang, title, { signal, headers: HEADERS });
+    const article = { ...await fetchArticle(lang, title, { signal, headers: HEADERS }), checkedAt: new Date() };
+    remember(lang, article);
+    return article;
   } catch (e) {
     if (!(e instanceof WikipediaError) || e.code !== 'notFound') throw problemFrom(e, lang);
     const problem = new Problem('notFound', title, host(lang));
@@ -264,22 +288,23 @@ async function loadArticle(lang, title, signal, { suggest = false } = {}) {
   }
 }
 
-function present(lang, article) {
+// Shows an article's report. how: 'push' a new history entry, 'replace' the current one, or 'none'.
+function present(lang, article, how) {
   const resolved = article.title;
-  history.replaceState(null, '', reportQuery(lang, resolved, state.minWords));
+  if (how !== 'none') history[`${how}State`](null, '', reportQuery(lang, resolved, state.minWords, state.ui));
   setTitle(resolved);
   const result = analyze(article.wikitext, { format: 'wikitext', minWords: state.minWords });
   if (!result.totalParagraphs) throw new Problem('empty', resolved);
   const report = {
-    lang, title: resolved, revid: article.revid, text: article.wikitext, format: 'wikitext', checkedAt: new Date(), result,
+    lang, title: resolved, revid: article.revid, text: article.wikitext, format: 'wikitext', checkedAt: article.checkedAt, result,
   };
   show(report, { key: 'done', args: [resolved] });
 }
 
-async function checkArticle(lang, title, signal) {
+async function checkArticle(lang, title, signal, how = 'push') {
   state.message = { key: 'loading', args: [title] };
   renderMessage();
-  present(lang, await loadArticle(lang, title, signal, { suggest: true }));
+  present(lang, await loadArticle(lang, title, signal, { suggest: true }), how);
 }
 
 // Takes up to three random articles in turn and keeps the first with at least three
@@ -299,7 +324,7 @@ async function randomArticle(lang, signal) {
     if (analyze(article.wikitext, { format: 'wikitext' }).totalParagraphs >= 3) break;
   }
   if (!article) throw new Problem('apiError', 'list=random');
-  present(lang, article);
+  present(lang, article, 'push');
 }
 
 // Runs one request at a time: a new one aborts the previous, so an old response never
@@ -314,6 +339,7 @@ async function run(task, field) {
   } catch (e) {
     if (controller.signal.aborted) return;
     const problem = e instanceof Problem ? e : new Problem('apiError', e.message);
+    if (state.mode === 'wiki' && !NOTICES.has(problem.key)) dropArticleFromUrl();
     state.report = null;
     state.message = {
       key: problem.key, args: problem.args, error: !NOTICES.has(problem.key), suggestions: problem.suggestions,
@@ -326,7 +352,17 @@ async function run(task, field) {
   }
 }
 
+// After an error the address must not bring back an earlier report on reload. When the entry
+// belongs to the report on screen, a new entry keeps that report one Back step away.
+function dropArticleFromUrl() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('page')) return;
+  const shown = state.report?.lang === params.get('wiki') && state.report?.title === params.get('page');
+  history[shown ? 'pushState' : 'replaceState'](null, '', `?ui=${state.ui}`);
+}
+
 function setBusy(busy) {
+  state.busy = busy;
   els.report.setAttribute('aria-busy', String(busy));
   for (const b of buttons) b.disabled = busy;
 }
@@ -346,6 +382,10 @@ function applyStrings() {
   document.title = t('pageTitle');
   document.querySelector('meta[name="description"]').content = t('metaDescription');
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const link of els.examples.querySelectorAll('a')) {
+    const params = new URLSearchParams(link.search);
+    link.setAttribute('href', reportQuery(params.get('wiki'), params.get('page'), DEFAULT_MIN_WORDS, state.ui));
+  }
   validity();
   els.toggle.lang = state.ui === 'uk' ? 'en' : 'uk';
   renderMessage();
@@ -508,15 +548,59 @@ function paragraphUrl(lang, title, section, excerpt) {
 
 els.toggle.addEventListener('click', () => {
   state.ui = state.ui === 'uk' ? 'en' : 'uk';
+  try {
+    localStorage.setItem('ui', state.ui);
+  } catch {
+    // Storage can be off (private mode); the choice then lasts for this page only.
+  }
+  history.replaceState(history.state, '', withUi(location.search, state.ui));
   applyStrings();
 });
 
-for (const radio of document.querySelectorAll('input[name="mode"]')) {
-  radio.addEventListener('change', () => {
-    els.wikiForm.hidden = radio.value !== 'wiki';
-    els.pasteForm.hidden = radio.value !== 'paste';
-  });
+// Shows a mode with its own last report and message. A request still running belongs to the
+// mode being left, so it is cancelled.
+function setMode(mode) {
+  if (mode === state.mode) return;
+  if (state.busy) {
+    state.controller?.abort();
+    state.message = null;
+  }
+  state.mode = mode;
+  for (const radio of radios) radio.checked = radio.value === mode;
+  els.wikiForm.hidden = mode !== 'wiki';
+  els.pasteForm.hidden = mode !== 'paste';
+  renderMessage();
+  renderReport();
 }
+
+for (const radio of radios) radio.addEventListener('change', () => setMode(radio.value));
+
+// Back and Forward: a report URL shows that report (from the cache when it is there), a paste
+// entry shows the paste mode, anything else the empty first screen.
+window.addEventListener('popstate', () => {
+  if (history.state?.mode === 'paste') {
+    setMode('paste');
+    return;
+  }
+  setMode('wiki');
+  const params = new URLSearchParams(location.search);
+  const lang = params.get('wiki');
+  const title = params.get('page');
+  state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
+  if (lang && title && LANG_CODE.test(lang)) {
+    selectLang(lang);
+    setTitle(title);
+    const cached = cache.get(cacheKey(lang, title));
+    run((signal) => (cached ? present(lang, cached, 'none') : checkArticle(lang, title, signal, 'replace')), els.page);
+    return;
+  }
+  state.controller?.abort();
+  state.report = null;
+  state.message = null;
+  setTitle('');
+  renderMessage();
+  renderReport();
+});
 
 els.wikiForm.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -607,7 +691,7 @@ els.report.addEventListener('submit', (event) => {
   const report = state.report;
   state.minWords = value;
   report.result = analyze(report.text, { format: report.format, minWords: value });
-  if (report.lang) history.replaceState(null, '', reportQuery(report.lang, report.title, value));
+  if (report.lang) history.replaceState(null, '', reportQuery(report.lang, report.title, value, state.ui));
   state.message = { key: 'thresholdDone', args: [value] };
   renderMessage();
   renderReport();
@@ -633,7 +717,8 @@ async function copy(text, doneKey) {
 
 els.report.addEventListener('click', (event) => {
   const id = event.target.closest('button')?.id;
-  if (id === 'copy-link') copy(location.href, 'copiedLink');
+  const r = state.report;
+  if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui)}`, 'copiedLink');
   else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
 });
 
@@ -649,8 +734,8 @@ els.report.addEventListener('click', (event) => {
 function checkText(format) {
   run(async () => {
     const result = analyze(els.text.value, { format, minWords: state.minWords });
-    history.replaceState(null, '', location.pathname);
     if (!result.totalParagraphs) throw new Problem('emptyText');
+    history.pushState({ mode: 'paste' }, '', `?ui=${state.ui}`);
     show({ lang: null, title: null, text: els.text.value, format, result }, { key: 'doneText', args: [] });
   }, els.text);
 }
@@ -690,14 +775,21 @@ els.text.addEventListener('drop', (event) => {
   openFile(event.dataTransfer.files[0]);
 });
 
+const params = new URLSearchParams(location.search);
+let storedUi = null;
+try {
+  storedUi = localStorage.getItem('ui');
+} catch {
+  // Storage off: fall back to the browser's languages.
+}
+state.ui = pickUi({ param: params.get('ui'), stored: storedUi, languages: navigator.languages ?? [navigator.language] });
 applyStrings();
 
-const params = new URLSearchParams(location.search);
 const startLang = params.get('wiki');
 const startPage = params.get('page');
 state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
 if (startLang && LANG_CODE.test(startLang) && startPage) {
   selectLang(startLang);
   setTitle(startPage);
-  run((signal) => checkArticle(startLang, startPage, signal), els.page);
+  run((signal) => checkArticle(startLang, startPage, signal, 'replace'), els.page);
 }

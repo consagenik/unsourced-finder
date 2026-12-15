@@ -8,10 +8,23 @@ export function parseMinWords(value) {
   return /^\d+$/.test(v) && Number(v) > 0 ? Number(v) : null;
 }
 
-// The page's own query string for a Wikipedia report; min only when it is not the default.
-export function reportQuery(lang, title, minWords) {
+// The page's own query string for a Wikipedia report; min only when it is not the default,
+// ui when given.
+export function reportQuery(lang, title, minWords, ui) {
   const min = minWords === DEFAULT_MIN_WORDS ? '' : `&min=${minWords}`;
-  return `?wiki=${encodeURIComponent(lang)}&page=${encodeURIComponent(title)}${min}`;
+  return `?wiki=${encodeURIComponent(lang)}&page=${encodeURIComponent(title)}${min}${ui ? `&ui=${ui}` : ''}`;
+}
+
+// The query string with ui set, the other parameters kept as they are written.
+export function withUi(search, ui) {
+  const rest = search.replace(/^\?/, '').split('&').filter((p) => p && !p.startsWith('ui='));
+  return `?${[...rest, `ui=${ui}`].join('&')}`;
+}
+
+// The UI language: the ui parameter, else the stored choice, else the browser's languages.
+export function pickUi({ param, stored, languages = [] }) {
+  for (const value of [param, stored]) if (value === 'uk' || value === 'en') return value;
+  return languages.some((l) => /^uk(?:-|$)/i.test(l)) ? 'uk' : 'en';
 }
 
 // A file's format from its extension, as the CLI maps it; undefined means detect from the text.
