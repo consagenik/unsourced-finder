@@ -12,6 +12,8 @@
 
 Готовий звіт відкривається одним посиланням, наприклад [звіт для статті «Київ»](https://consagenik.github.io/unsourced-finder/docs/?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2). У параметрах `wiki` (мовний розділ) і `page` (назва статті) можна вказати свої значення. Статтю не з Вікіпедії можна вставити на сторінці як текст.
 
+Під назвою статті у звіті стоять дата перевірки й номер перевіреної версії. Посилання на звіт завжди відкриває поточну версію статті, тож за тиждень цифри можуть бути інші. Поріг слів можна змінити прямо у звіті, тоді в посиланні з'явиться `min=`, наприклад `&min=60`. Кнопки під назвою копіюють посилання на звіт або список абзаців у вікірозмітці для сторінки обговорення.
+
 ### Командний рядок
 
 Потрібен Node.js 20 або новіший, залежностей немає.
@@ -65,6 +67,8 @@ Finds paragraphs without citations in an article. It reads Wikipedia articles (w
 The page: https://consagenik.github.io/unsourced-finder/docs/
 
 A finished report opens from a single link, for example [the report for the article «Київ»](https://consagenik.github.io/unsourced-finder/docs/?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2). Put your own values in `wiki` (the language edition) and `page` (the article title). An article from outside Wikipedia can be pasted on the page as text.
+
+Under the article title the report shows when it was checked and which revision it read. A report link always opens the current version of the article, so the numbers may differ a week later. The word threshold can be changed in the report itself, and the link then gets `min=`, for example `&min=60`. The buttons under the title copy the report link or a wikitext list of the paragraphs for the article's talk page.
 
 ### Command line
 
