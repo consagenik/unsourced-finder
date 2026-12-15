@@ -1,6 +1,6 @@
 import { analyze } from '../src/analyze.js';
 import { fetchArticle, WikipediaError } from '../src/wikipedia.js';
-import { groupBySection } from './report.js';
+import { DEFAULT_MIN_WORDS, parseMinWords, reportQuery, groupBySection } from './report.js';
 
 const STRINGS = {
   uk: {
@@ -43,6 +43,10 @@ const STRINGS = {
     markers: 'Позначок «потрібне джерело»',
     addsUp: (a, b, c, total) => `З джерелами, довгі без джерел і короткі без джерел разом: ${a} + ${b} + ${c} = ${total}, тобто всі абзаци.`,
     threshold: (n) => `У список потрапляє абзац, де понад ${n} слів і немає жодної примітки.`,
+    thresholdLabel: 'Поріг слів для списку',
+    apply: 'Застосувати',
+    thresholdInvalid: 'Потрібне ціле число, більше за нуль. Звіт лишився з попереднім порогом.',
+    thresholdDone: (n) => `Звіт перераховано: у списку абзаци понад ${n} слів.`,
     flaggedHeading: 'Абзаци без джерел',
     lead: 'Вступ',
     leadNote: 'Вступ часто навмисно спирається на джерела з основного тексту статті (WP:LEADCITE), тож ці абзаци варто оцінювати окремо.',
@@ -98,6 +102,10 @@ const STRINGS = {
     markers: 'Citation needed tags',
     addsUp: (a, b, c, total) => `With citations, long ones without and short ones without together: ${a} + ${b} + ${c} = ${total}, which is every paragraph.`,
     threshold: (n) => `A paragraph is listed when it has more than ${n} words and no footnote.`,
+    thresholdLabel: 'Word threshold for the list',
+    apply: 'Apply',
+    thresholdInvalid: 'Enter a whole number greater than zero. The report still uses the previous threshold.',
+    thresholdDone: (n) => `Report updated: it now lists paragraphs over ${n} words.`,
     flaggedHeading: 'Paragraphs without citations',
     lead: 'Lead',
     leadNote: 'A lead often relies on citations further down in the article on purpose (WP:LEADCITE), so judge these paragraphs separately.',
@@ -132,7 +140,7 @@ const els = {
 };
 const buttons = [...document.querySelectorAll('form button')];
 
-const state = { ui: 'uk', message: null, report: null, controller: null };
+const state = { ui: 'uk', message: null, report: null, controller: null, minWords: DEFAULT_MIN_WORDS };
 
 function t(key, ...args) {
   const value = STRINGS[state.ui][key];
@@ -209,9 +217,9 @@ async function checkArticle(lang, title, signal) {
     }[e.code]?.() ?? new Problem('apiError', e.info ?? e.message);
   }
   const resolved = article.title;
-  history.replaceState(null, '', `?wiki=${encodeURIComponent(lang)}&page=${encodeURIComponent(resolved)}`);
+  history.replaceState(null, '', reportQuery(lang, resolved, state.minWords));
   els.page.value = resolved;
-  const result = analyze(article.wikitext, { format: 'wikitext' });
+  const result = analyze(article.wikitext, { format: 'wikitext', minWords: state.minWords });
   if (!result.totalParagraphs) throw new Problem('empty', resolved);
   const report = { lang, title: resolved, revid: article.revid, text: article.wikitext, checkedAt: new Date(), result };
   show(report, { key: 'done', args: [resolved] });
@@ -310,6 +318,14 @@ function renderReport() {
       ].map(([label, value]) => h('li', {}, `${label}: `, h('strong', {}, String(value))))),
     h('p', {}, t('addsUp', result.sourcedParagraphs, listed.length, short.length, result.totalParagraphs)),
     h('p', {}, t('threshold', n)),
+    h('form', { id: 'threshold-form', class: 'threshold', novalidate: '' },
+      h('label', { class: 'label', for: 'min-words' }, t('thresholdLabel')),
+      h('div', { class: 'row' },
+        h('input', {
+          type: 'number', id: 'min-words', min: '1', step: '1', inputmode: 'numeric', value: String(n), 'aria-describedby': 'min-error',
+        }),
+        h('button', { type: 'submit', class: 'secondary' }, t('apply'))),
+      h('p', { id: 'min-error', class: 'field-error' })),
     h('h3', {}, t('flaggedHeading')),
   ];
   if (!listed.length) parts.push(h('p', {}, t('none', n)));
@@ -397,6 +413,28 @@ els.wikiForm.addEventListener('submit', (event) => {
 
 els.random.addEventListener('click', () => run(randomArticle, els.page));
 
+// A new threshold re-runs the analysis on the kept text, with no new request.
+els.report.addEventListener('submit', (event) => {
+  if (event.target.id !== 'threshold-form') return;
+  event.preventDefault();
+  const input = $('min-words');
+  const value = parseMinWords(input.value);
+  if (value === null) {
+    input.setAttribute('aria-invalid', 'true');
+    $('min-error').textContent = t('thresholdInvalid');
+    input.focus();
+    return;
+  }
+  const report = state.report;
+  state.minWords = value;
+  report.result = analyze(report.text, { format: report.lang ? 'wikitext' : undefined, minWords: value });
+  if (report.lang) history.replaceState(null, '', reportQuery(report.lang, report.title, value));
+  state.message = { key: 'thresholdDone', args: [value] };
+  renderMessage();
+  renderReport();
+  $('min-words').focus();
+});
+
 // Section overview links move focus to their group heading, so keyboard users land there too.
 els.report.addEventListener('click', (event) => {
   const link = event.target.closest('a[href^="#group-"]');
@@ -408,7 +446,7 @@ els.report.addEventListener('click', (event) => {
 els.pasteForm.addEventListener('submit', (event) => {
   event.preventDefault();
   run(async () => {
-    const result = analyze(els.text.value);
+    const result = analyze(els.text.value, { minWords: state.minWords });
     history.replaceState(null, '', location.pathname);
     if (!result.totalParagraphs) throw new Problem('emptyText');
     show({ lang: null, title: null, text: els.text.value, result }, { key: 'doneText', args: [] });
@@ -420,6 +458,7 @@ applyStrings();
 const params = new URLSearchParams(location.search);
 const startLang = params.get('wiki');
 const startPage = params.get('page');
+state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
 if (startLang && LANG_CODE.test(startLang) && startPage) {
   if ([...els.lang.options].some((o) => o.value === startLang)) els.lang.value = startLang;
   els.page.value = startPage;

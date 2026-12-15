@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupBySection } from '../docs/report.js';
+import { parseMinWords, reportQuery, groupBySection } from '../docs/report.js';
+
+test('parseMinWords accepts positive whole numbers only', () => {
+  assert.equal(parseMinWords('60'), 60);
+  assert.equal(parseMinWords(' 7 '), 7);
+  assert.equal(parseMinWords(1), 1);
+  for (const bad of ['', 'abc', '0', '-5', '2.5', '1e3', null, undefined]) assert.equal(parseMinWords(bad), null, String(bad));
+});
+
+test('reportQuery adds min only when it is not 40', () => {
+  assert.equal(reportQuery('uk', 'Київ', 40), '?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2');
+  assert.equal(reportQuery('en', 'New York City', 60), '?wiki=en&page=New%20York%20City&min=60');
+});
 
 test('groupBySection keeps article order and splits repeated sections', () => {
   const p = (index, section) => ({ index, section });

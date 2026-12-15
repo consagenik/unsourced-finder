@@ -35,7 +35,7 @@
   .choice input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
   .label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
   .hint { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.4rem; }
-  input[type="text"], select, textarea {
+  input[type="text"], input[type="number"], select, textarea {
     width: 100%;
     font: inherit;
     color: inherit;
@@ -76,6 +76,11 @@
   .overview { list-style: none; padding: 0; margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
   .flagged details { margin: 0.3rem 0; }
   .flagged summary { cursor: pointer; color: var(--accent); }
+  .threshold { margin: 1rem 0; }
+  .threshold .row { align-items: center; gap: 0.5rem 0.75rem; }
+  .threshold input { width: 7rem; }
+  .field-error { color: var(--error); font-weight: 600; margin: 0.4rem 0 0; }
+  .field-error:empty { display: none; }
   details.more { margin: 2rem 0 0; }
   details.more > summary { cursor: pointer; font-weight: 600; font-size: 1.15rem; }
 </style>
