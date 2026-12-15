@@ -77,7 +77,7 @@ const helpers = [
     { action: 'opensearch', search: 'Київсь', namespace: '0', limit: '8' }, ['Київсь', [], [], []], []],
   ['suggestTitles', () => suggestTitles('uk', 'Кийв'),
     { query: { searchinfo: { suggestion: 'київ' }, search: [{ title: 'Київ' }, { title: 'Київська Русь' }, { title: 'Київщина' }] } },
-    ['київ', 'Київська Русь', 'Київщина'],
+    ['Київ', 'Київська Русь', 'Київщина'],
     { action: 'query', list: 'search', srsearch: 'Кийв', srlimit: '3', srinfo: 'suggestion' }, { query: { search: [] } }, []],
 ];
 

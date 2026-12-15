@@ -59,9 +59,11 @@ export async function searchTitles(lang, prefix, opts) {
 }
 
 // Up to 3 titles for a query that found no article: the search suggestion first, then the top hits.
+// The suggestion comes in lower case; Wikipedia titles start with a capital letter.
 export async function suggestTitles(lang, query, opts) {
   const { data } = await call(lang, { action: 'query', list: 'search', srsearch: query, srlimit: '3', srinfo: 'suggestion' }, opts);
-  const titles = [data.query?.searchinfo?.suggestion, ...(data.query?.search ?? []).map((s) => s.title)];
+  const suggestion = data.query?.searchinfo?.suggestion;
+  const titles = [suggestion && suggestion.charAt(0).toUpperCase() + suggestion.slice(1), ...(data.query?.search ?? []).map((s) => s.title)];
   const seen = new Set();
   return titles.filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).slice(0, 3);
 }

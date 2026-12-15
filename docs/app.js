@@ -1,5 +1,7 @@
 import { analyze } from '../src/analyze.js';
-import { fetchArticle, WikipediaError } from '../src/wikipedia.js';
+import {
+  fetchArticle, randomTitles, searchTitles, suggestTitles, WikipediaError,
+} from '../src/wikipedia.js';
 import {
   DEFAULT_MIN_WORDS, parseMinWords, reportQuery, groupBySection, talkPageText,
 } from './report.js';
@@ -16,6 +18,9 @@ const STRINGS = {
     modePaste: 'Власний текст',
     pageLabel: 'Назва статті або посилання',
     pageHint: 'Наприклад: Київ або https://uk.wikipedia.org/wiki/Київ',
+    tryLabel: 'Спробуйте:',
+    emptyTitle: 'Введіть назву статті або посилання на неї.',
+    emptyPaste: 'Вставте текст статті.',
     langLabel: 'Мова Вікіпедії',
     submit: 'Перевірити',
     random: 'Випадкова стаття',
@@ -28,6 +33,7 @@ const STRINGS = {
     doneText: 'Звіт для вставленого тексту готовий.',
     errorPrefix: 'Помилка:',
     notFound: (title, host) => `На ${host} немає статті «${title}». Перевірте назву й мову.`,
+    maybe: 'Можливо, ви мали на увазі:',
     network: (host) => `Не вдалося зв'язатися з ${host}. Перевірте з'єднання з інтернетом і спробуйте ще раз.`,
     apiError: (info) => `Вікіпедія відповіла помилкою: ${info}`,
     rateLimited: 'Вікіпедія зараз отримує забагато запитів. Спробуйте ще раз за хвилину.',
@@ -82,6 +88,9 @@ const STRINGS = {
     modePaste: 'Your own text',
     pageLabel: 'Article title or link',
     pageHint: 'For example: Kyiv or https://en.wikipedia.org/wiki/Kyiv',
+    tryLabel: 'Try:',
+    emptyTitle: 'Enter an article title or a link to it.',
+    emptyPaste: 'Paste the article text.',
     langLabel: 'Wikipedia language',
     submit: 'Check',
     random: 'Random article',
@@ -94,6 +103,7 @@ const STRINGS = {
     doneText: 'The report for the pasted text is ready.',
     errorPrefix: 'Error:',
     notFound: (title, host) => `There is no article "${title}" on ${host}. Check the title and the language.`,
+    maybe: 'Maybe you meant:',
     network: (host) => `Could not reach ${host}. Check your internet connection and try again.`,
     apiError: (info) => `Wikipedia returned an error: ${info}`,
     rateLimited: 'Wikipedia is getting too many requests right now. Try again in a minute.',
@@ -140,6 +150,9 @@ const STRINGS = {
 };
 
 const LANG_CODE = /^[a-z][a-z0-9-]{1,15}$/;
+const URL_LIKE = /^(?:https?:\/\/|[\w-]+(?:\.[\w-]+)+\/)/i;
+// Wikipedia asks tools to name themselves; browsers do not let a page set User-Agent.
+const HEADERS = { 'Api-User-Agent': 'unsourced-finder (https://github.com/consagenik/unsourced-finder)' };
 // Outcomes shown without the error styling: the request worked, there is just nothing to count.
 const NOTICES = new Set(['empty', 'emptyText']);
 const $ = (id) => document.getElementById(id);
@@ -149,6 +162,8 @@ const els = {
   page: $('page'),
   lang: $('wiki-lang'),
   random: $('random'),
+  suggestions: $('page-suggestions'),
+  examples: $('examples'),
   pasteForm: $('paste-form'),
   text: $('text'),
   status: $('status'),
@@ -184,7 +199,7 @@ function h(tag, attrs = {}, ...children) {
 // Title and wiki language from a title or a Wikipedia URL; null for a non-Wikipedia URL.
 function parseInput(value, fallbackLang) {
   const v = value.trim();
-  if (!/^(?:https?:\/\/|[\w-]+(?:\.[\w-]+)+\/)/i.test(v)) return { lang: fallbackLang, title: v.replace(/_/g, ' ') };
+  if (!URL_LIKE.test(v)) return { lang: fallbackLang, title: v.replace(/_/g, ' ') };
   try {
     const url = new URL(/^https?:/i.test(v) ? v : `https://${v}`);
     const host = url.hostname.match(/^([a-z][a-z0-9-]*)\.(?:m\.)?wikipedia\.org$/i);
@@ -200,56 +215,70 @@ function parseInput(value, fallbackLang) {
 
 const host = (lang) => `${lang}.wikipedia.org`;
 
-async function api(lang, params, signal) {
-  const query = new URLSearchParams({ ...params, format: 'json', formatversion: '2', origin: '*' });
-  let res;
+// The page's message for a failed API call; anything else passes through.
+function problemFrom(e, lang) {
+  if (!(e instanceof WikipediaError)) return e;
+  return {
+    network: () => new Problem('network', host(lang)),
+    rateLimited: () => new Problem('rateLimited'),
+  }[e.code]?.() ?? new Problem('apiError', e.info ?? e.message);
+}
+
+// Fetches an article. A missing one becomes notFound, with search suggestions when asked for.
+async function loadArticle(lang, title, signal, { suggest = false } = {}) {
   try {
-    res = await fetch(`https://${host(lang)}/w/api.php?${query}`, { signal });
+    return await fetchArticle(lang, title, { signal, headers: HEADERS });
   } catch (e) {
-    if (signal.aborted) throw e;
-    throw new Problem('network', host(lang));
+    if (!(e instanceof WikipediaError) || e.code !== 'notFound') throw problemFrom(e, lang);
+    const problem = new Problem('notFound', title, host(lang));
+    if (suggest) {
+      const titles = await suggestTitles(lang, title, { signal, headers: HEADERS }).catch((err) => {
+        if (signal.aborted) throw err;
+        return [];
+      });
+      problem.suggestions = { lang, titles };
+    }
+    throw problem;
   }
-  if (!res.ok) throw new Problem('apiError', `HTTP ${res.status}`);
-  try {
-    return await res.json();
-  } catch (e) {
-    if (signal.aborted) throw e;
-    throw new Problem('apiError', e.message);
-  }
+}
+
+function present(lang, article) {
+  const resolved = article.title;
+  history.replaceState(null, '', reportQuery(lang, resolved, state.minWords));
+  setTitle(resolved);
+  const result = analyze(article.wikitext, { format: 'wikitext', minWords: state.minWords });
+  if (!result.totalParagraphs) throw new Problem('empty', resolved);
+  const report = {
+    lang, title: resolved, revid: article.revid, text: article.wikitext, format: 'wikitext', checkedAt: new Date(), result,
+  };
+  show(report, { key: 'done', args: [resolved] });
 }
 
 async function checkArticle(lang, title, signal) {
   state.message = { key: 'loading', args: [title] };
   renderMessage();
-  let article;
-  try {
-    article = await fetchArticle(lang, title, { signal });
-  } catch (e) {
-    if (!(e instanceof WikipediaError)) throw e;
-    throw {
-      notFound: () => new Problem('notFound', title, host(lang)),
-      network: () => new Problem('network', host(lang)),
-      rateLimited: () => new Problem('rateLimited'),
-    }[e.code]?.() ?? new Problem('apiError', e.info ?? e.message);
-  }
-  const resolved = article.title;
-  history.replaceState(null, '', reportQuery(lang, resolved, state.minWords));
-  els.page.value = resolved;
-  const result = analyze(article.wikitext, { format: 'wikitext', minWords: state.minWords });
-  if (!result.totalParagraphs) throw new Problem('empty', resolved);
-  const report = { lang, title: resolved, revid: article.revid, text: article.wikitext, checkedAt: new Date(), result };
-  show(report, { key: 'done', args: [resolved] });
+  present(lang, await loadArticle(lang, title, signal, { suggest: true }));
 }
 
+// Takes up to three random articles in turn and keeps the first with at least three
+// paragraphs, so a stub or a disambiguation page is skipped; else the last one fetched.
 async function randomArticle(signal) {
   const lang = els.lang.value;
   state.message = { key: 'loadingRandom', args: [] };
   renderMessage();
-  const data = await api(lang, { action: 'query', list: 'random', rnnamespace: '0', rnlimit: '1' }, signal);
-  const title = data.query?.random?.[0]?.title;
-  if (!title) throw new Problem('apiError', data.error?.info ?? 'list=random');
-  els.page.value = title;
-  await checkArticle(lang, title, signal);
+  let titles;
+  try {
+    titles = await randomTitles(lang, 5, { signal, headers: HEADERS });
+  } catch (e) {
+    throw problemFrom(e, lang);
+  }
+  let article;
+  for (const title of titles.slice(0, 3)) {
+    article = await loadArticle(lang, title, signal);
+    if (analyze(article.wikitext, { format: 'wikitext' }).totalParagraphs >= 3) break;
+  }
+  if (!article) throw new Problem('apiError', 'list=random');
+  present(lang, article);
 }
 
 // Runs one request at a time: a new one aborts the previous, so an old response never
@@ -265,7 +294,9 @@ async function run(task, field) {
     if (controller.signal.aborted) return;
     const problem = e instanceof Problem ? e : new Problem('apiError', e.message);
     state.report = null;
-    state.message = { key: problem.key, args: problem.args, error: !NOTICES.has(problem.key) };
+    state.message = {
+      key: problem.key, args: problem.args, error: !NOTICES.has(problem.key), suggestions: problem.suggestions,
+    };
     renderReport();
     renderMessage();
     field.focus();
@@ -294,6 +325,7 @@ function applyStrings() {
   document.title = t('pageTitle');
   document.querySelector('meta[name="description"]').content = t('metaDescription');
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  validity();
   els.toggle.lang = state.ui === 'uk' ? 'en' : 'uk';
   renderMessage();
   renderReport();
@@ -302,7 +334,25 @@ function applyStrings() {
 function renderMessage() {
   const m = state.message;
   els.status.classList.toggle('error', Boolean(m?.error));
-  els.status.textContent = m ? `${m.error ? `${t('errorPrefix')} ` : ''}${t(m.key, ...m.args)}` : '';
+  const titles = m?.suggestions?.titles ?? [];
+  els.status.replaceChildren(...[
+    m ? `${m.error ? `${t('errorPrefix')} ` : ''}${t(m.key, ...m.args)}` : '',
+    titles.length ? ' ' : null,
+    titles.length ? h('span', { class: 'suggest' }, t('maybe'), ...titles.map((title) => h('button', {
+      type: 'button', class: 'secondary', lang: m.suggestions.lang, 'data-lang': m.suggestions.lang, 'data-title': title,
+    }, title))) : null,
+  ].filter(Boolean));
+}
+
+// The browser's own "fill in this field" comes in the browser's language; these follow the page's.
+function validity() {
+  els.page.setCustomValidity(els.page.value.trim() ? '' : t('emptyTitle'));
+  els.text.setCustomValidity(els.text.value.trim() ? '' : t('emptyPaste'));
+}
+
+function setTitle(value) {
+  els.page.value = value;
+  validity();
 }
 
 function renderReport() {
@@ -434,6 +484,53 @@ els.wikiForm.addEventListener('submit', (event) => {
 });
 
 els.random.addEventListener('click', () => run(randomArticle, els.page));
+
+const runArticle = (lang, title) => {
+  if ([...els.lang.options].some((o) => o.value === lang)) els.lang.value = lang;
+  setTitle(title);
+  run((signal) => checkArticle(lang, title, signal), els.page);
+};
+
+els.status.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-title]');
+  if (button) runArticle(button.dataset.lang, button.dataset.title);
+});
+
+// Example links work as plain links; a plain click runs the report in place.
+els.examples.addEventListener('click', (event) => {
+  const link = event.target.closest('a');
+  if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const params = new URLSearchParams(link.search);
+  runArticle(params.get('wiki'), params.get('page'));
+});
+
+// Title autocomplete: one search 250 ms after typing stops, the previous one aborted.
+let searchTimer;
+let searchController;
+els.page.addEventListener('input', () => {
+  validity();
+  clearTimeout(searchTimer);
+  searchController?.abort();
+  const value = els.page.value.trim();
+  if (value.length < 2 || URL_LIKE.test(value)) {
+    els.suggestions.replaceChildren();
+    return;
+  }
+  if ([...els.suggestions.options].some((o) => o.value === els.page.value)) return;
+  const lang = els.lang.value;
+  searchTimer = setTimeout(async () => {
+    const controller = new AbortController();
+    searchController = controller;
+    try {
+      const titles = await searchTitles(lang, value, { signal: controller.signal, headers: HEADERS });
+      if (!controller.signal.aborted) els.suggestions.replaceChildren(...titles.map((title) => h('option', { value: title })));
+    } catch {
+      // Silent: autocomplete is a convenience, the form still works without it.
+    }
+  }, 250);
+});
+els.text.addEventListener('input', validity);
 
 // A new threshold re-runs the analysis on the kept text, with no new request.
 els.report.addEventListener('submit', (event) => {
