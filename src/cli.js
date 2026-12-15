@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { analyze } from './analyze.js';
+import { fetchArticle } from './wikipedia.js';
 
 const FORMATS = { '.wiki': 'wikitext', '.wikitext': 'wikitext', '.md': 'markdown', '.markdown': 'markdown' };
 
@@ -28,6 +29,12 @@ const STRINGS = {
     citationNeeded: (n) => `Позначок «потрібне джерело»: ${n}`,
     flagged: (r) => `Без джерел, понад ${r.minWords} сл.: ${r.flagged.length}`,
     item: (f) => `  #${f.index} · ${f.section ?? 'вступ'} · слів: ${f.words} · ${f.excerpt}`,
+    wiki: {
+      notFound: (lang, title) => `На ${lang}.wikipedia.org немає статті «${title}»`,
+      rateLimited: () => 'Вікіпедія відповідає, що запитів забагато. Спробуйте за хвилину.',
+      network: () => "Не вдалося зв'язатися з Вікіпедією. Перевірте з'єднання з інтернетом.",
+      api: (lang, title, info) => `Вікіпедія повернула помилку: ${info}`,
+    },
   },
   en: {
     usage: 'Usage: node src/cli.js <file>... [--min-words N] [--json] [--lang uk|en] or node src/cli.js --wiki <lang> <title>. Help: --help',
@@ -50,10 +57,16 @@ Options:
     citationNeeded: (n) => `Citation needed tags: ${n}`,
     flagged: (r) => `No citation, over ${r.minWords} words: ${r.flagged.length}`,
     item: (f) => `  #${f.index} · ${f.section ?? 'lead'} · words: ${f.words} · ${f.excerpt}`,
+    wiki: {
+      notFound: (lang, title) => `${lang}.wikipedia.org has no article "${title}"`,
+      rateLimited: () => 'Wikipedia says there are too many requests. Try again in a minute.',
+      network: () => "Couldn't reach Wikipedia. Check your internet connection.",
+      api: (lang, title, info) => `Wikipedia returned an error: ${info}`,
+    },
   },
 };
 
-function main() {
+async function main() {
   let args;
   try {
     args = parseArgs({
@@ -63,6 +76,7 @@ function main() {
         json: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
         lang: { type: 'string' },
+        wiki: { type: 'string' },
       },
     });
   } catch {
@@ -82,6 +96,12 @@ function main() {
   if (raw !== undefined) {
     if (!/^\d+$/.test(raw) || Number(raw) < 1) return fail(t.minWords);
     minWords = Number(raw);
+  }
+
+  const lang = args.values.wiki;
+  if (lang !== undefined) {
+    if (files.length !== 1 || !files[0].trim()) return fail(t.usage);
+    return wiki(t, lang, files[0], minWords, args.values.json);
   }
 
   let failed = false;
@@ -110,6 +130,25 @@ function main() {
   return failed ? 1 : 0;
 }
 
+async function wiki(t, lang, title, minWords, json) {
+  let a;
+  try {
+    a = await fetchArticle(lang, title, {
+      headers: { 'User-Agent': 'unsourced-finder (https://github.com/consagenik/unsourced-finder)' },
+    });
+  } catch (e) {
+    const message = t.wiki[e.code];
+    if (!message) throw e;
+    return fail(message(lang, title, e.info));
+  }
+  const r = analyze(a.wikitext, { format: 'wikitext', minWords });
+  if (json) console.log(JSON.stringify({ wiki: lang, title: a.title, revid: a.revid, ...r }, null, 2));
+  else {
+    console.log(report(t, `${a.title} (wikitext, https://${lang}.wikipedia.org/w/index.php?oldid=${a.revid})`, r));
+  }
+  return 0;
+}
+
 function report(t, title, r) {
   return [
     title,
@@ -125,4 +164,4 @@ function fail(message) {
   return 1;
 }
 
-process.exitCode = main();
+process.exitCode = await main();

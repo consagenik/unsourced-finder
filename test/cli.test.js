@@ -118,3 +118,15 @@ for (const [label, args] of [
     assert.equal(r.stderr.trim().split('\n').length, 1);
   });
 }
+
+for (const [label, args] of [
+  ['--wiki with a file argument', ['--wiki', 'uk', 'Київ', 'examples/gaps.wiki']],
+  ['--wiki without a title', ['--wiki', 'uk']],
+]) {
+  test(`exits 1 on ${label} without fetching`, () => {
+    const r = cli(...args);
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /^Як запускати: .*\n$/);
+  });
+}
