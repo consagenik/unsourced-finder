@@ -184,8 +184,9 @@ test('empty and whitespace-only input', () => {
     }
   }
   assert.deepEqual(Object.keys(analyze('')), [
-    'format', 'minWords', 'totalParagraphs', 'sourcedParagraphs', 'sourcedPercent', 'citationNeeded', 'flagged',
+    'format', 'minWords', 'totalParagraphs', 'sourcedParagraphs', 'sourcedPercent', 'citationNeeded', 'flagged', 'paragraphs',
   ]);
+  assert.deepEqual(analyze('').paragraphs, []);
 });
 
 test('wikitext cleanup: comments, tables, files, categories, infobox, hatnotes', () => {
@@ -273,4 +274,56 @@ test('percent rounds and paragraphs are numbered in reading order', () => {
   const r = wiki([`${words(5)}<ref>x</ref>`, words(5), words(5), '== See also ==', words(5)].join('\n\n'));
   assert.equal(r.totalParagraphs, 3);
   assert.equal(r.sourcedPercent, 33);
+});
+
+test('paragraphs lists every counted paragraph with its full text', () => {
+  const r = wiki([
+    `'''Лід''' ${words(3)}.<ref>x</ref>`,
+    '== Розділ ==',
+    `${words(5)}{{cn}}`,
+    '',
+    `${words(41, 'довге')}`,
+    '== See also ==',
+    words(50),
+  ].join('\n'));
+  assert.deepEqual(r.paragraphs.map(({ text, excerpt, ...p }) => p), [
+    { index: 1, section: null, words: 4, sourced: true, citationNeeded: 0 },
+    { index: 2, section: 'Розділ', words: 5, sourced: false, citationNeeded: 1 },
+    { index: 3, section: 'Розділ', words: 41, sourced: false, citationNeeded: 0 },
+  ]);
+  assert.equal(r.paragraphs[0].text, `Лід ${words(3)}.`);
+  assert.equal(r.paragraphs[2].text, words(41, 'довге'));
+  assert.equal(r.paragraphs[2].excerpt, r.flagged[0].excerpt);
+  assert.ok(r.paragraphs[2].excerpt.endsWith('…'));
+  assert.deepEqual(Object.keys(r.flagged[0]), ['index', 'section', 'words', 'excerpt', 'citationNeeded']);
+  assert.equal(md(`# Заголовок\n\n**Жирний** текст [1]`).paragraphs[0].text, 'Жирний текст');
+});
+
+test('text-printing templates keep their text', () => {
+  const text = (s) => wiki(s).paragraphs.map((p) => p.text).join(' / ');
+  assert.equal(text('a {{lang|fr|Bonjour [[le monde|monde]]}} b'), 'a Bonjour monde b');
+  assert.equal(text('a {{Lang|fr|Bonjour|italic=no}} b'), 'a Bonjour b');
+  assert.equal(text('a {{lang-fr|Bonjour|italic=no}} b'), 'a Bonjour b');
+  assert.equal(text('a {{Lang-uk|Київ|translit}} b'), 'a Київ b');
+  assert.equal(text('a {{transl|ru|ALA|Kiev}} b'), 'a Kiev b');
+  assert.equal(text('a {{convert|29|km}} b'), 'a 29 km b');
+  assert.equal(text('a {{convert|1|to|2|km|mi}} b'), 'a 1 to 2 km b');
+  assert.equal(text('a {{cvt|1,200.5|m|ft|abbr=on}} b'), 'a 1,200.5 m b');
+  assert.equal(text('a {{convert|3|до|5|км}} b'), 'a 3 до 5 км b');
+  assert.equal(text('{{ill|Kyivteploenergo|uk|Київтеплоенерго}} operates'), 'Kyivteploenergo operates');
+  assert.equal(text('a {{нп|Ікс|Ігрек|en|Y}} b'), 'a Ігрек b');
+  assert.equal(text('a {{Не перекладено|Ікс||en|Y}} b'), 'a Ікс b');
+  assert.equal(text('a {{nowrap|{{convert|5|-|7|m}}}} b'), 'a 5 - 7 m b');
+  assert.equal(text('a {{nobr|без розриву}} {{small|дрібно}} {{abbr|ЄС|Європейський Союз}} b'), 'a без розриву дрібно ЄС b');
+  assert.equal(text('a {{Main|Інша стаття}} {{rp|12}} b'), 'a b');
+  // A line of printing templates alone is text, not a hatnote.
+  assert.equal(text('{{lang|en|Hello world}}'), 'Hello world');
+  assert.equal(wiki(`== Розділ {{lang|en|Name}} ==\n${words(41)}`).flagged[0].section, 'Розділ Name');
+  assert.equal(wiki(`${words(39)} {{convert|2|km}}`).flagged[0].words, 41);
+});
+
+test('a source template is still not text and still a source', () => {
+  const r = wiki(`${words(5)} {{sfn|Автор Книги|2020|с=1}} {{nowrap|{{r|a}}}}`);
+  assert.equal(r.paragraphs[0].text, words(5));
+  assert.equal(r.sourcedParagraphs, 1);
 });

@@ -12,7 +12,13 @@ const SERVICE = new Set([
 // Template names, first letter lowercased (MediaWiki ignores its case).
 const SOURCE_TEMPLATES = new Set(['sfn', 'sfnp', 'sfnm', 'harv', 'harvnb', 'harvp', 'r']);
 const CN_TEMPLATES = new Set(['citation needed', 'cn', 'fact', 'джерело?', 'потрібне джерело']);
-const FILE_LINK = /^\s*(?:file|image|файл|зображення|category|категорія)\s*:/iu;
+// Templates that print one of their positional parameters as text.
+const PRINT_FIRST = new Set(['ill', 'nowrap', 'nobr', 'small', 'abbr']);
+const PRINT_LAST = new Set(['lang', 'transl']);
+const PRINT_SECOND_OR_FIRST = new Set(['нп', 'не перекладено']);
+const CONVERT = new Set(['convert', 'cvt']);
+const RANGE_WORDS = new Set(['to', 'and', 'or', 'by', 'x', '-', '–', 'до', 'і']);
+const FILE_LINK =/^\s*(?:file|image|файл|зображення|category|категорія)\s*:/iu;
 const ENTITIES = {
   nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '–', mdash: '—',
   minus: '−', thinsp: ' ', ensp: ' ', emsp: ' ', hellip: '…', laquo: '«', raquo: '»',
@@ -52,6 +58,7 @@ export function analyze(text, { format, minWords = 40 } = {}) {
   let sourced = 0;
   let citationNeeded = 0;
   const flagged = [];
+  const paragraphs = [];
   for (const { section, raw } of blocks) {
     const text = collapse(visible(raw));
     const words = text.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
@@ -59,9 +66,11 @@ export function analyze(text, { format, minWords = 40 } = {}) {
     total++;
     const { hasSource, markers } = wiki ? wikiCitations(raw) : markdownCitations(raw);
     citationNeeded += markers;
+    const short = excerpt(text);
+    paragraphs.push({ index: total, section, words, sourced: hasSource, citationNeeded: markers, excerpt: short, text });
     if (hasSource) sourced++;
     else if (words > minWords) {
-      flagged.push({ index: total, section, words, excerpt: excerpt(text), citationNeeded: markers });
+      flagged.push({ index: total, section, words, excerpt: short, citationNeeded: markers });
     }
   }
 
@@ -73,6 +82,7 @@ export function analyze(text, { format, minWords = 40 } = {}) {
     sourcedPercent: total ? Math.round((sourced / total) * 100) : null,
     citationNeeded,
     flagged,
+    paragraphs,
   };
 }
 
@@ -144,11 +154,12 @@ function flattenSpans(text) {
 }
 
 // A line holding only templates (infobox, hatnote, short description) is blanked,
-// unless one of them is a source or a citation-needed marker.
+// unless one of them is a source, a citation-needed marker or prints text.
 function dropTemplateOnlyLine(line) {
   const spans = templates(line);
   if (!spans.length || cut(line, spans).trim()) return line;
-  return spans.some((t) => SOURCE_TEMPLATES.has(t.name) || CN_TEMPLATES.has(t.name)) ? line : '';
+  return spans.some((t) => SOURCE_TEMPLATES.has(t.name) || CN_TEMPLATES.has(t.name))
+    || printTemplates(line).trim() ? line : '';
 }
 
 // End index (exclusive) of the balanced pair opening at i, or -1.
@@ -193,6 +204,59 @@ function templates(s) {
   return out;
 }
 
+// Replaces every top-level template with the text it prints (nested ones included),
+// or with nothing.
+function printTemplates(s) {
+  let out = '';
+  let pos = 0;
+  for (const t of templates(s)) {
+    out += s.slice(pos, t.start) + printTemplates(printed(t.name, params(s.slice(t.start + 2, t.end - 2))));
+    pos = t.end;
+  }
+  return out + s.slice(pos);
+}
+
+function printed(name, positional) {
+  const [first = '', second = ''] = positional;
+  if (PRINT_FIRST.has(name) || name.startsWith('lang-')) return first;
+  if (PRINT_LAST.has(name)) return positional.at(-1) ?? '';
+  if (PRINT_SECOND_OR_FIRST.has(name)) return second.trim() ? second : first;
+  if (CONVERT.has(name)) {
+    const out = [];
+    for (const p of positional.map((v) => v.trim())) {
+      out.push(p);
+      if (!/^[-+−]?[\d.,]+$/.test(p) && !RANGE_WORDS.has(p)) break;
+    }
+    return out.join(' ');
+  }
+  return '';
+}
+
+// Positional parameters of a template's inner text: split on top-level `|`
+// (nested {{ }} and [[ ]] keep theirs), skipping the name and `name=value` ones.
+function params(inner) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  let named = false;
+  for (let i = 0; i <= inner.length; i++) {
+    const two = inner.slice(i, i + 2);
+    if (two === '{{' || two === '[[') {
+      depth++;
+      i++;
+    } else if ((two === '}}' || two === ']]') && depth) {
+      depth--;
+      i++;
+    } else if (!depth && inner[i] === '=') named = true;
+    else if (!depth && (inner[i] === '|' || i === inner.length)) {
+      parts.push(named ? null : inner.slice(start, i));
+      start = i + 1;
+      named = false;
+    }
+  }
+  return parts.slice(1).filter((p) => p !== null);
+}
+
 function cut(s, spans) {
   let out = '';
   let pos = 0;
@@ -225,7 +289,7 @@ function wikiCitations(raw) {
 
 function visibleWikitext(s) {
   s = dropRefs(s);
-  return decodeEntities(cut(s, templates(s))
+  return decodeEntities(printTemplates(s)
     .replace(/\[\[([^[\]|]*)(?:\|([^[\]]*))?\]\]/g, (_, target, label) => (label ?? target).replace(/^:/, ''))
     .replace(/\[(?:https?:)?\/\/[^\s\]]+(?:\s+([^\]]*))?\]/gi, (_, label) => label ?? '')
     .replace(/'{2,}/g, '')
