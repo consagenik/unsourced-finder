@@ -176,6 +176,7 @@
   .seg-copy button:hover { background: var(--accent-tint); }
   .seg-copy button:focus-visible { outline-offset: -2px; }
   .seg-copy svg { width: 1.05rem; height: 1.05rem; flex: none; }
+  #copy-fallback:empty { display: none; }
   #copy-fallback:not(:empty) { flex-basis: 100%; display: grid; gap: .35rem; font-size: .84rem; }
   #copy-fallback textarea { width: 100%; min-height: 7rem; border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; font-size: .84rem; }
 
@@ -276,11 +277,12 @@
     .hw-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ft-c ul { text-align: left; }
   }
-  /* the three-part copy group: on a phone the label goes on top and the two buttons share a row */
+  /* on a phone: the three-part copy group stacks into rows, the wiki line gets a row of its own */
   @media (max-width: 34rem) {
-    .seg-copy { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-    .seg-copy span { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line); }
-    .seg-copy button + button { border-left: 1px solid var(--line); }
+    .seg-copy { display: grid; width: 100%; }
+    .seg-copy span { border-right: 0; border-bottom: 1px solid var(--line); }
+    .seg-copy button + button { border-left: 0; border-top: 1px solid var(--line); }
+    .wb { flex-basis: 100%; }
     .hw-cols { grid-template-columns: 1fr; }
     .hw > .frame { padding-inline: 1rem; }
   }

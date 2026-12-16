@@ -44,21 +44,13 @@ const STRINGS = {
     modeWiki: 'Статтю з Вікіпедії',
     modePaste: 'Власний текст',
     pageLabel: 'Назва статті або посилання',
-    pageHint: 'Наприклад: Київ або https://uk.wikipedia.org/wiki/Київ',
     tryLabel: 'Спробуйте:',
     emptyTitle: 'Введіть назву статті або посилання на неї.',
     emptyPaste: 'Вставте текст статті.',
-    langLabel: 'Мова Вікіпедії',
-    langOther: 'Інша…',
-    langCodeLabel: 'Код мовного розділу',
-    langCodeHint: 'Як в адресі: be, ja, pt',
     langCodeInvalid: 'Потрібен код з адреси Вікіпедії, наприклад be або zh-yue.',
     submit: 'Перевірити',
     random: 'Випадкова стаття',
     textLabel: 'Текст статті',
-    textHint: 'Вікірозмітка або Markdown, формат визначиться сам.',
-    fileLabel: 'Або відкрийте файл',
-    fileHint: '.wiki, .md або .txt до 5 МБ. Файл можна й перетягнути в поле з текстом.',
     fileTooBig: 'Файл більший за 5 МБ, тому його не відкрито.',
     fileUnreadable: 'Не вдалося прочитати файл.',
     submitText: 'Перевірити текст',
@@ -85,6 +77,12 @@ const STRINGS = {
     copiedTalk: 'Список для сторінки обговорення скопійовано.',
     copyFailed: 'Скопіювати автоматично не вдалося. Текст виділено в полі нижче, скопіюйте його вручну.',
     copyFieldLabel: 'Текст для копіювання',
+    copyGroup: 'Скопіювати',
+    copyLinkShort: 'Посилання',
+    copyTalkShort: 'Вікітекст для обговорення',
+    overviewTitle: 'Розділи з довгими абзацами без джерел',
+    stepDown: 'Менше на 5',
+    stepUp: 'Більше на 5',
     percentLabel: 'абзаців мають джерело',
     total: 'Абзаців',
     sourced: 'З джерелами',
@@ -94,19 +92,15 @@ const STRINGS = {
     addsUp: (a, b, c, total) => `З джерелами, довгі без джерел і короткі без джерел разом: ${a} + ${b} + ${c} = ${total}, тобто всі абзаци.`,
     threshold: (n) => `У список потрапляє абзац, де понад ${n} слів і немає жодної примітки.`,
     thresholdLabel: 'Поріг слів для списку',
-    apply: 'Застосувати',
     thresholdInvalid: 'Потрібне ціле число, більше за нуль. Звіт лишився з попереднім порогом.',
     thresholdDone: (n) => `Звіт перераховано: у списку абзаци понад ${n} слів.`,
-    flaggedHeading: 'Абзаци без джерел',
     lead: 'Вступ',
     leadNote: 'Вступ часто навмисно спирається на джерела з основного тексту статті (WP:LEADCITE), тож ці абзаци варто оцінювати окремо.',
-    overviewLabel: 'Перейти до розділу:',
     paragraphOf: (i, total) => `Абзац ${i} з ${total}`,
     words: 'слів',
     itemMarkers: 'позначок «потрібне джерело»',
     hasSource: 'є джерело',
     noSource: 'без джерела',
-    wholeParagraph: 'Показати весь абзац',
     shortHeading: (n) => `Короткі абзаци без джерел (${n})`,
     markersHeading: (n) => `Абзаци з позначкою «потрібне джерело» (${n})`,
     open: 'Відкрити у Вікіпедії',
@@ -149,21 +143,13 @@ const STRINGS = {
     modeWiki: 'A Wikipedia article',
     modePaste: 'Your own text',
     pageLabel: 'Article title or link',
-    pageHint: 'For example: Kyiv or https://en.wikipedia.org/wiki/Kyiv',
     tryLabel: 'Try:',
     emptyTitle: 'Enter an article title or a link to it.',
     emptyPaste: 'Paste the article text.',
-    langLabel: 'Wikipedia language',
-    langOther: 'Other…',
-    langCodeLabel: 'Language code',
-    langCodeHint: 'As in the address: be, ja, pt',
     langCodeInvalid: 'Enter the code from the Wikipedia address, such as be or zh-yue.',
     submit: 'Check',
     random: 'Random article',
     textLabel: 'Article text',
-    textHint: 'Wikitext or Markdown, the format is detected automatically.',
-    fileLabel: 'Or open a file',
-    fileHint: '.wiki, .md or .txt, up to 5 MB. You can also drop the file onto the text box.',
     fileTooBig: 'The file is over 5 MB, so it was not opened.',
     fileUnreadable: "Couldn't read the file.",
     submitText: 'Check text',
@@ -190,6 +176,12 @@ const STRINGS = {
     copiedTalk: 'List for the talk page copied.',
     copyFailed: "Couldn't copy automatically. The text is selected in the box below, copy it by hand.",
     copyFieldLabel: 'Text to copy',
+    copyGroup: 'Copy',
+    copyLinkShort: 'Link',
+    copyTalkShort: 'Wikitext for the talk page',
+    overviewTitle: 'Sections with long paragraphs without citations',
+    stepDown: 'Lower by 5',
+    stepUp: 'Raise by 5',
     percentLabel: 'of paragraphs have a citation',
     total: 'Paragraphs',
     sourced: 'With citations',
@@ -199,19 +191,15 @@ const STRINGS = {
     addsUp: (a, b, c, total) => `With citations, long ones without and short ones without together: ${a} + ${b} + ${c} = ${total}, which is every paragraph.`,
     threshold: (n) => `A paragraph is listed when it has more than ${n} words and no footnote.`,
     thresholdLabel: 'Word threshold for the list',
-    apply: 'Apply',
     thresholdInvalid: 'Enter a whole number greater than zero. The report still uses the previous threshold.',
     thresholdDone: (n) => `Report updated: it now lists paragraphs over ${n} words.`,
-    flaggedHeading: 'Paragraphs without citations',
     lead: 'Lead',
     leadNote: 'A lead often relies on citations further down in the article on purpose (WP:LEADCITE), so judge these paragraphs separately.',
-    overviewLabel: 'Jump to a section:',
     paragraphOf: (i, total) => `Paragraph ${i} of ${total}`,
     words: 'words',
     itemMarkers: 'citation needed tags',
     hasSource: 'has a citation',
     noSource: 'no citation',
-    wholeParagraph: 'Show the whole paragraph',
     shortHeading: (n) => `Short paragraphs without citations (${n})`,
     markersHeading: (n) => `Paragraphs with citation needed tags (${n})`,
     open: 'Open in Wikipedia',
@@ -488,7 +476,7 @@ function renderMessage() {
     titles.length ? h('div', { class: 'suggest' }, t('maybe'), ...titles.map((title) => h('button', {
       type: 'button', class: 'chip', lang: m.suggestions.lang, 'data-lang': m.suggestions.lang, 'data-title': title,
     }, title))) : null,
-  ] : []));
+  ].filter(Boolean) : []));
   renderOutput();
 }
 
@@ -526,6 +514,14 @@ function setTitle(value) {
   renderWikiLine();
 }
 
+const LINK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const TALK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
+function icon(markup) {
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  return template.content.firstChild;
+}
+
 function renderReport() {
   const report = state.report;
   if (!report) {
@@ -536,85 +532,87 @@ function renderReport() {
   const { lang, title, revid, result } = report;
   document.title = t('tabTitle', lang ? title : t('pastedTitle'), result.sourcedPercent);
   const n = result.minWords;
+  const total = result.totalParagraphs;
   const listed = result.paragraphs.filter((p) => !p.sourced && p.words > n);
   const short = result.paragraphs.filter((p) => !p.sourced && p.words <= n);
-  const heading = h('h2', { id: 'report-heading', tabindex: '-1' },
-    lang ? h('a', { href: articleUrl(lang, title), lang }, title) : t('pastedTitle'));
 
-  const parts = [
-    heading,
-    lang ? h('p', { class: 'meta' },
-      `${t('checked', report.checkedAt.toLocaleDateString(state.ui, { dateStyle: 'long' }))} · ${t('revision')} `,
-      h('a', { href: `https://${host(lang)}/w/index.php?oldid=${revid}` }, String(revid))) : null,
-    lang ? h('div', { class: 'actions' },
-      h('button', { type: 'button', id: 'copy-link', class: 'secondary' }, t('copyLink')),
-      h('button', { type: 'button', id: 'copy-talk', class: 'secondary' }, t('copyTalk'))) : null,
-    lang ? h('div', { id: 'copy-fallback' }) : null,
-    h('p', { class: 'percent' }, h('strong', {}, `${result.sourcedPercent}%`), t('percentLabel')),
-    h('ul', { class: 'counters' },
-      ...[
-        [t('total'), result.totalParagraphs],
-        [t('sourced'), result.sourcedParagraphs],
-        [t('flagged', n), listed.length],
-        [t('short', n), short.length],
-        [t('markers'), result.citationNeeded],
-      ].map(([label, value]) => h('li', {}, `${label}: `, h('strong', {}, String(value))))),
-    h('p', {}, t('addsUp', result.sourcedParagraphs, listed.length, short.length, result.totalParagraphs)),
-    h('p', {}, t('threshold', n)),
-    h('form', { id: 'threshold-form', class: 'threshold', novalidate: '' },
-      h('label', { class: 'label', for: 'min-words' }, t('thresholdLabel')),
-      h('div', { class: 'row' },
-        h('input', {
-          type: 'number', id: 'min-words', min: '1', step: '1', inputmode: 'numeric', value: String(n), 'aria-describedby': 'min-error',
-        }),
-        h('button', { type: 'submit', class: 'secondary' }, t('apply'))),
-      h('p', { id: 'min-error', class: 'field-error' })),
-    h('h3', {}, t('flaggedHeading')),
-  ];
-  if (!listed.length) parts.push(h('p', {}, t('none', n)));
+  const head = h('div', { class: 'r-head' },
+    h('div', {},
+      h('h2', { id: 'report-heading', tabindex: '-1' },
+        lang ? h('a', { href: articleUrl(lang, title), lang }, title) : t('pastedTitle')),
+      lang ? h('p', { class: 'meta' },
+        `${t('checked', report.checkedAt.toLocaleDateString(state.ui, { dateStyle: 'long' }))} · ${t('revision')} `,
+        h('a', { href: `https://${host(lang)}/w/index.php?oldid=${revid}` }, String(revid))) : null),
+    lang ? h('div', { class: 'seg-copy', role: 'group', 'aria-label': t('copyGroup') },
+      h('span', { 'aria-hidden': 'true' }, t('copyGroup')),
+      h('button', { type: 'button', id: 'copy-link', 'aria-label': t('copyLink') }, icon(LINK_ICON), t('copyLinkShort')),
+      h('button', { type: 'button', id: 'copy-talk', 'aria-label': t('copyTalk') }, icon(TALK_ICON), t('copyTalkShort'))) : null,
+    lang ? h('div', { id: 'copy-fallback' }) : null);
 
+  // A paragraph is one block: three lines of its text, the whole of it on a click.
   const item = (p, withSource) => {
-    const meta = [t('paragraphOf', p.index, result.totalParagraphs), `${t('words')}: ${p.words}`];
+    const meta = [t('paragraphOf', p.index, total), `${t('words')}: ${p.words}`];
     if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
     if (withSource) meta.push(p.sourced ? t('hasSource') : t('noSource'));
-    return h('li', {},
-      h('p', { class: 'meta' }, meta.join(' · ')),
-      h('p', { class: 'excerpt', lang }, p.excerpt),
-      p.text !== p.excerpt
-        ? h('details', {}, h('summary', {}, t('wholeParagraph')), h('p', { class: 'excerpt', lang }, p.text))
-        : null,
-      lang ? h('a', { href: paragraphUrl(lang, title, p.section, p.excerpt) }, t('open')) : null);
+    return h('li', { class: 'item' },
+      h('details', { class: 'item-d' },
+        h('summary', { class: 'item-sum' },
+          h('span', { class: 'item-meta' }, ...meta.map((m) => h('span', {}, m))),
+          h('span', { class: 'item-text', lang }, p.text)),
+        lang ? h('a', { class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt) }, t('open')) : null));
   };
-  const sectionHeading = (section, attrs = {}) => (section === null
-    ? h('h4', attrs, t('lead'))
-    : h('h4', { ...attrs, lang }, section));
+  const sectionName = (section) => (section === null ? t('lead') : h('span', { lang }, section));
+  const groupList = (groups, withSource, ids) => groups.flatMap((g, i) => [
+    h('h3', { class: 'g-head', ...(ids ? { id: `group-${i + 1}`, tabindex: '-1' } : {}) },
+      sectionName(g.section), h('span', { class: 'g-count' }, String(g.items.length))),
+    ids && g.section === null ? h('p', { class: 'lead-note' }, t('leadNote')) : null,
+    h('ol', { class: 'flagged' }, ...g.items.map((p) => item(p, withSource))),
+  ]);
+  const collapsed = (summary, note, paragraphs, withSource) => h('details', { class: 'more' },
+    h('summary', {}, summary),
+    note ? h('p', { class: 'more-note' }, note) : null,
+    ...groupList(groupBySection(paragraphs), withSource, false));
 
   const groups = groupBySection(listed);
-  if (groups.length) {
-    parts.push(
-      h('p', { id: 'overview-label', class: 'meta' }, t('overviewLabel')),
-      h('nav', { 'aria-labelledby': 'overview-label' },
+  const marked = result.paragraphs.filter((p) => p.citationNeeded > 0);
+  const doc = h('div', { class: 'doc' },
+    groups.length ? h('details', { class: 'nav-c' },
+      h('summary', {}, `${t('overviewTitle')} (${groups.length})`),
+      h('nav', { 'aria-label': t('overviewTitle') },
         h('ul', { class: 'overview' }, ...groups.map((g, i) => h('li', {},
           h('a', { href: `#group-${i + 1}`, lang: g.section === null ? null : lang }, g.section ?? t('lead')),
-          `: ${g.items.length}`)))),
-    );
-  }
-  groups.forEach((g, i) => parts.push(
-    sectionHeading(g.section, { id: `group-${i + 1}`, tabindex: '-1' }),
-    g.section === null ? h('p', { class: 'meta' }, t('leadNote')) : null,
-    h('ol', { class: 'flagged' }, ...g.items.map((p) => item(p, false))),
-  ));
+          h('span', { class: 'ov-n' }, String(g.items.length))))))) : h('p', { class: 'none' }, t('none', n)),
+    ...groupList(groups, false, true),
+    short.length ? collapsed(t('shortHeading', short.length), t('threshold', n), short, false) : null,
+    marked.length ? collapsed(t('markersHeading', marked.length), null, marked, true) : null);
 
-  const collapsed = (summary, paragraphs, withSource) => h('details', { class: 'more' },
-    h('summary', {}, summary),
-    ...groupBySection(paragraphs).flatMap((g) => [
-      sectionHeading(g.section),
-      h('ol', { class: 'flagged' }, ...g.items.map((p) => item(p, withSource))),
-    ]));
-  if (short.length) parts.push(collapsed(t('shortHeading', short.length), short, false));
-  const marked = result.paragraphs.filter((p) => p.citationNeeded > 0);
-  if (marked.length) parts.push(collapsed(t('markersHeading', marked.length), marked, true));
-  els.report.replaceChildren(...parts.filter(Boolean));
+  const figures = [
+    ['total', t('total'), total],
+    ['sourced', t('sourced'), result.sourcedParagraphs],
+    ['listed', t('flagged', n), listed.length],
+    ['short', t('short', n), short.length],
+    ['cn', t('markers'), result.citationNeeded],
+  ];
+  const side = h('aside', { class: 'side' }, h('div', { class: 'stick' },
+    h('p', { class: 'lead' }, h('strong', {}, `${result.sourcedPercent}%`), t('percentLabel')),
+    h('div', { class: 'split', 'aria-hidden': 'true' },
+      ...[['sourced', result.sourcedParagraphs], ['listed', listed.length], ['short', short.length]]
+        .map(([key, value]) => h('span', { class: `s-${key}`, style: `flex-grow:${value}` }))),
+    h('ul', { class: 'counters' }, ...figures.map(([key, label, value]) => h('li', { class: `c c-${key}` },
+      h('span', { class: 'c-label' }, label), h('strong', { class: 'c-num' }, String(value))))),
+    h('p', { class: 'addsup' }, t('addsUp', result.sourcedParagraphs, listed.length, short.length, total)),
+    h('form', { id: 'threshold-form', class: 'threshold', novalidate: '' },
+      h('label', { for: 'min-words' }, t('thresholdLabel')),
+      h('div', { class: 'stepper' },
+        h('button', { type: 'button', 'data-step': '-5', 'aria-label': t('stepDown') }, '−'),
+        h('input', {
+          type: 'number', id: 'min-words', min: '1', step: '1', inputmode: 'numeric', value: String(n), 'aria-describedby': 'min-help min-error',
+        }),
+        h('button', { type: 'button', 'data-step': '5', 'aria-label': t('stepUp') }, '+')),
+      h('p', { id: 'min-help' }, t('threshold', n)),
+      h('p', { id: 'min-error', class: 'field-error' }))));
+
+  els.report.replaceChildren(head, h('div', { class: 'r-body' }, doc, side));
 }
 
 function articleUrl(lang, title) {
@@ -807,10 +805,9 @@ els.page.addEventListener('input', () => {
 });
 els.text.addEventListener('input', validity);
 
-// A new threshold re-runs the analysis on the kept text, with no new request.
-els.report.addEventListener('submit', (event) => {
-  if (event.target.id !== 'threshold-form') return;
-  event.preventDefault();
+// A new threshold re-runs the analysis on the kept text, with no new request. Focus goes back
+// to the control that changed it, which the new render replaced.
+function applyThreshold(focusSelector) {
   const input = $('min-words');
   const value = parseMinWords(input.value);
   if (value === null) {
@@ -826,7 +823,23 @@ els.report.addEventListener('submit', (event) => {
   state.message = { key: 'thresholdDone', args: [value] };
   renderMessage();
   renderReport();
-  $('min-words').focus();
+  els.report.querySelector(focusSelector)?.focus();
+}
+
+els.report.addEventListener('submit', (event) => {
+  if (event.target.id !== 'threshold-form') return;
+  event.preventDefault();
+  applyThreshold('#min-words');
+});
+els.report.addEventListener('change', (event) => {
+  if (event.target.id === 'min-words') applyThreshold('#min-words');
+});
+els.report.addEventListener('click', (event) => {
+  const step = event.target.closest('[data-step]')?.dataset.step;
+  if (!step) return;
+  const input = $('min-words');
+  input.value = String(Math.max(1, (parseMinWords(input.value) ?? state.report.result.minWords) + Number(step)));
+  applyThreshold(`[data-step="${step}"]`);
 });
 
 // Copies to the clipboard; when the browser refuses, shows the text selected for a manual copy.
