@@ -49,17 +49,16 @@ const TALK = {
   uk: {
     header: (title, revid, n) => `Абзаци без джерел понад ${n} сл. у статті [[${title}]], версія [[Special:PermanentLink/${revid}|${revid}]]. Знайдено за допомогою [${REPO} unsourced-finder].`,
     lead: 'вступ',
-    item: (excerpt, words) => `«${excerpt}» (слів: ${words})`,
+    item: (excerpt, words) => `«<nowiki>${excerpt}</nowiki>» (слів: ${words})`,
   },
   en: {
     header: (title, revid, n) => `Paragraphs without citations over ${n} words in [[${title}]], revision [[Special:PermanentLink/${revid}|${revid}]]. Found with [${REPO} unsourced-finder].`,
     lead: 'lead',
-    item: (excerpt, words) => `"${excerpt}" (${words} words)`,
+    item: (excerpt, words) => `"<nowiki>${excerpt}</nowiki>" (${words} words)`,
   },
 };
 
 // Wikitext for a talk page: Ukrainian on uk.wikipedia, English on every other wiki.
-// ponytail: excerpts go in as plain text; one holding ~~~~ or <tag> would render as markup.
 export function talkPageText({ lang, title, revid, result }) {
   const s = TALK[lang === 'uk' ? 'uk' : 'en'];
   return [

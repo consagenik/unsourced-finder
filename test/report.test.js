@@ -33,8 +33,8 @@ const result = {
 test('talk-page text is Ukrainian on uk.wikipedia', () => {
   assert.equal(talkPageText({ lang: 'uk', title: 'Київ', revid: 123, result }), [
     'Абзаци без джерел понад 40 сл. у статті [[Київ]], версія [[Special:PermanentLink/123|123]]. Знайдено за допомогою [https://github.com/consagenik/unsourced-finder unsourced-finder].',
-    '* [[Київ|вступ]]: «Вступний абзац…» (слів: 45)',
-    '* [[Київ#Історія|Історія]]: «Перші згадки» (слів: 62)',
+    '* [[Київ|вступ]]: «<nowiki>Вступний абзац…</nowiki>» (слів: 45)',
+    '* [[Київ#Історія|Історія]]: «<nowiki>Перші згадки</nowiki>» (слів: 62)',
   ].join('\n'));
 });
 
@@ -42,8 +42,8 @@ test('talk-page text is English on every other wiki', () => {
   for (const lang of ['en', 'de']) {
     assert.equal(talkPageText({ lang, title: 'Kyiv', revid: 9, result: { ...result, minWords: 60 } }), [
       'Paragraphs without citations over 60 words in [[Kyiv]], revision [[Special:PermanentLink/9|9]]. Found with [https://github.com/consagenik/unsourced-finder unsourced-finder].',
-      '* [[Kyiv|lead]]: "Вступний абзац…" (45 words)',
-      '* [[Kyiv#Історія|Історія]]: "Перші згадки" (62 words)',
+      '* [[Kyiv|lead]]: "<nowiki>Вступний абзац…</nowiki>" (45 words)',
+      '* [[Kyiv#Історія|Історія]]: "<nowiki>Перші згадки</nowiki>" (62 words)',
     ].join('\n'), lang);
   }
 });
@@ -80,4 +80,12 @@ test('pickUi: parameter, then stored choice, then browser languages', () => {
   assert.equal(pickUi({ param: null, stored: null, languages: ['en-GB', 'ukr'] }), 'en');
   assert.equal(pickUi({ param: null, stored: null, languages: [] }), 'en');
   assert.equal(pickUi({}), 'en');
+});
+
+test('talk-page excerpts are wrapped in nowiki', () => {
+  const excerpt = 'Signed ~~~~ with [[link]] and {{cn}} <b>';
+  const text = talkPageText({ lang: 'en', title: 'Kyiv', revid: 9, result: { minWords: 40, flagged: [{ index: 3, section: 'History', words: 50, excerpt }] } });
+  assert.equal(text.split('\n')[1], `* [[Kyiv#History|History]]: "<nowiki>${excerpt}</nowiki>" (50 words)`);
+  const uk = talkPageText({ lang: 'uk', title: 'Київ', revid: 9, result: { minWords: 40, flagged: [{ index: 3, section: null, words: 50, excerpt }] } });
+  assert.equal(uk.split('\n')[1], `* [[Київ|вступ]]: «<nowiki>${excerpt}</nowiki>» (слів: 50)`);
 });
