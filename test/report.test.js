@@ -116,3 +116,85 @@ test('examples data has one map letter per paragraph and a matching percent', ()
     assert.equal(e.sourcedPercent, Math.round((100 * e.map.split('s').length - 100) / e.total), e.title);
   }
 });
+
+import { scriptWiki, guessWikis, findArticle } from '../docs/report.js';
+import { fetchArticle, WikipediaError } from '../src/wikipedia.js';
+
+test('scriptWiki guesses the wiki from the letters of a title', () => {
+  const cases = [
+    ['Фотосинтез', 'uk'], ['Photosynthesis', 'en'], ['Señor', 'en'], ['ひまわり', 'ja'], ['コーヒー', 'ja'],
+    ['東京タワー', 'ja'], ['東京', 'zh'], ['光合作用', 'zh'], ['광합성', 'ko'], ['Φωτοσύνθεση', 'el'], ['قهوة', 'ar'],
+    ['קפה', 'he'], ['ყავა', 'ka'], ['Սուրճ', 'hy'], ['กาแฟ', 'th'], ['कॉफ़ी', 'hi'], ['Київ 2024', 'uk'],
+  ];
+  for (const [title, wiki] of cases) assert.equal(scriptWiki(title), wiki, title);
+  for (const title of ['Kyiv Київ', 'ЖЖ live', 'ቡና', '2024', '', '  ', null]) assert.equal(scriptWiki(title), null, String(title));
+});
+
+test('guessWikis lists the guess, the UI language and en, without repeats', () => {
+  assert.deepEqual(guessWikis('Photosynthesis', 'en'), ['en']);
+  assert.deepEqual(guessWikis('Photosynthesis', 'uk'), ['en', 'uk']);
+  assert.deepEqual(guessWikis('Фотосинтез', 'uk'), ['uk', 'en']);
+  assert.deepEqual(guessWikis('Фотосинтез', 'en'), ['uk', 'en']);
+  assert.deepEqual(guessWikis('ひまわり', 'uk'), ['ja', 'uk', 'en']);
+  assert.deepEqual(guessWikis('東京', 'uk'), ['zh', 'ja', 'uk', 'en']);
+  assert.deepEqual(guessWikis('Kyiv Київ', 'uk'), ['uk', 'en']);
+  assert.deepEqual(guessWikis('', 'uk'), ['uk', 'en']);
+  assert.deepEqual(guessWikis('', 'en'), ['en']);
+});
+
+// A fetch double for the parse API: wiki code -> 'found', 'missing', 'network' or 'rate'.
+function fakeWikipedia(answers) {
+  const asked = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const lang = new URL(url).hostname.split('.')[0];
+    asked.push(lang);
+    const answer = answers[lang] ?? 'missing';
+    if (answer === 'network') throw new TypeError('fetch failed');
+    if (answer === 'rate') return new Response('', { status: 429 });
+    const body = answer === 'found'
+      ? { parse: { title: 'Фотосинтез', revid: 7, wikitext: 'Text.' } }
+      : { error: { code: 'missingtitle', info: 'missing' } };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  return { asked, restore: () => { globalThis.fetch = original; } };
+}
+const loadTitle = (lang) => fetchArticle(lang, 'Фотосинтез');
+
+test('findArticle moves to the next wiki only when the article is missing', async () => {
+  const api = fakeWikipedia({ uk: 'missing', en: 'found' });
+  try {
+    const { lang, article } = await findArticle(['uk', 'en', 'de'], loadTitle);
+    assert.equal(lang, 'en');
+    assert.equal(article.revid, 7);
+    assert.deepEqual(api.asked, ['uk', 'en']);
+  } finally {
+    api.restore();
+  }
+});
+
+test('findArticle tries at most three wikis and names them when none has the title', async () => {
+  const api = fakeWikipedia({});
+  try {
+    await assert.rejects(findArticle(['zh', 'ja', 'uk', 'en'], loadTitle), (e) => {
+      assert.equal(e.code, 'notFound');
+      assert.deepEqual(e.tried, ['zh', 'ja', 'uk']);
+      return true;
+    });
+    assert.deepEqual(api.asked, ['zh', 'ja', 'uk']);
+  } finally {
+    api.restore();
+  }
+});
+
+test('findArticle stops at once on a network error or a rate limit', async () => {
+  for (const [answer, code] of [['network', 'network'], ['rate', 'rateLimited']]) {
+    const api = fakeWikipedia({ uk: answer, en: 'found' });
+    try {
+      await assert.rejects(findArticle(['uk', 'en'], loadTitle), (e) => e instanceof WikipediaError && e.code === code);
+      assert.deepEqual(api.asked, ['uk'], answer);
+    } finally {
+      api.restore();
+    }
+  }
+});

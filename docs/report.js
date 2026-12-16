@@ -33,6 +33,43 @@ export function paragraphMap(paragraphs, minWords) {
   return paragraphs.map((p) => (p.sourced ? 's' : p.words > minWords ? 'l' : 'x')).join('');
 }
 
+// The wiki a title's letters point to: one script gives its wiki, any kana gives ja,
+// Han alone gives zh; mixed scripts or no letters give null.
+const SCRIPT_WIKIS = [
+  ['Cyrillic', 'uk'], ['Latin', 'en'], ['Han', 'zh'], ['Hangul', 'ko'], ['Greek', 'el'], ['Arabic', 'ar'],
+  ['Hebrew', 'he'], ['Georgian', 'ka'], ['Armenian', 'hy'], ['Thai', 'th'], ['Devanagari', 'hi'],
+].map(([script, wiki]) => [new RegExp(`\\p{Script=${script}}`, 'u'), wiki]);
+export function scriptWiki(title) {
+  const text = String(title ?? '');
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) return 'ja';
+  const wikis = new Set((text.match(/\p{L}/gu) ?? []).map((ch) => SCRIPT_WIKIS.find(([re]) => re.test(ch))?.[1] ?? '?'));
+  const [only] = wikis;
+  return wikis.size === 1 && only !== '?' ? only : null;
+}
+
+// The wikis to look a title up in, best first, without repeats: the script's guess (Han alone
+// also tries ja, as Japanese titles can be written without kana), the UI language's wiki, en.
+export function guessWikis(title, ui) {
+  const guess = scriptWiki(title);
+  return [...new Set([guess, guess === 'zh' ? 'ja' : null, ui, 'en'].filter(Boolean))];
+}
+
+// Loads a title from each wiki in turn, at most three, and returns the first found as
+// { lang, article }. Only notFound moves on to the next wiki; any other failure (network, rate
+// limit) is thrown at once. Nothing found throws notFound with the wikis tried.
+export async function findArticle(langs, load) {
+  const tried = [];
+  for (const lang of langs.slice(0, 3)) {
+    tried.push(lang);
+    try {
+      return { lang, article: await load(lang) };
+    } catch (e) {
+      if (e?.code !== 'notFound') throw e;
+    }
+  }
+  throw Object.assign(new Error('notFound'), { code: 'notFound', tried });
+}
+
 // A Wikipedia language code as it appears in the address (be, zh-yue), or null.
 export function wikiCode(value) {
   const code = String(value ?? '').trim().toLowerCase();

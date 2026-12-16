@@ -3,7 +3,7 @@ import {
   fetchArticle, randomTitles, searchTitles, suggestTitles, WikipediaError,
 } from '../src/wikipedia.js';
 import {
-  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName, wikiCode,
+  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName, wikiCode, guessWikis,
 } from './report.js';
 import { EXAMPLES } from './examples.js';
 
@@ -27,6 +27,8 @@ const STRINGS = {
     titleHint: 'назва статті',
     wikiPickTitle: 'Мовний розділ Вікіпедії',
     wikiPick: (code) => `Мовний розділ Вікіпедії: ${code}`,
+    wikiPickAuto: (code) => `Мовний розділ Вікіпедії: автоматично, зараз ${code}`,
+    wikiAuto: 'Автоматично',
     otherCode: 'Інший код',
     useCode: 'Вибрати',
     reportLabel: 'Звіт',
@@ -133,6 +135,8 @@ const STRINGS = {
     titleHint: 'article title',
     wikiPickTitle: 'Wikipedia language',
     wikiPick: (code) => `Wikipedia language: ${code}`,
+    wikiPickAuto: (code) => `Wikipedia language: automatic, now ${code}`,
+    wikiAuto: 'Automatic',
     otherCode: 'Other code',
     useCode: 'Use',
     reportLabel: 'Report',
@@ -264,7 +268,11 @@ const radios = [...document.querySelectorAll('input[name="mode"]')];
 // Each mode keeps its own last report and message; state.report and state.message are the shown mode's.
 const state = {
   ui: 'uk',
-  wiki: 'uk',
+  // A wiki picked by hand: it holds until "Automatic" is picked again or the page reloads.
+  manual: null,
+  // { lang, title }: the wiki a title is known to be on, from the address, a link-like choice
+  // (an example, a suggestion) or a shown report.
+  pinned: null,
   mode: 'wiki',
   byMode: { wiki: { report: null, message: null }, paste: { report: null, message: null } },
   get report() { return this.byMode[this.mode].report; },
@@ -359,6 +367,7 @@ async function loadArticle(lang, title, signal, { suggest = false } = {}) {
 // Shows an article's report. how: 'push' a new history entry, 'replace' the current one, or 'none'.
 function present(lang, article, how) {
   const resolved = article.title;
+  state.pinned = { lang, title: resolved };
   if (how !== 'none') history[`${how}State`](null, '', reportQuery(lang, resolved, state.minWords, state.ui));
   setTitle(resolved);
   const result = analyze(article.wikitext, { format: 'wikitext', minWords: state.minWords });
@@ -517,12 +526,22 @@ function validity() {
   els.text.setCustomValidity(els.text.value.trim() ? '' : t('emptyPaste'));
 }
 
-// The Wikipedia to look titles up in: one from the globe picker's list, or a code typed there.
-function selectLang(code) {
-  state.wiki = code;
+// The wiki a Check starts with, strongest first: a pasted link's own, the wiki the title in the
+// field is known to be on, a manual pick, then the guess from the title's letters (with an
+// empty field, the UI language's wiki).
+function lineWiki(value = els.page.value.trim()) {
+  if (URL_LIKE.test(value)) return parseInput(value, null)?.lang ?? state.manual ?? guessWikis('', state.ui)[0];
+  if (state.pinned && value.replace(/_/g, ' ') === state.pinned.title.replace(/_/g, ' ')) return state.pinned.lang;
+  return state.manual ?? guessWikis(value, state.ui)[0];
+}
+
+// A pick in the globe menu: a code, or null for Automatic.
+function pickWiki(code) {
+  state.manual = code;
+  state.pinned = null;
   let listed = false;
   for (const radio of document.getElementsByName('wiki')) {
-    radio.checked = radio.value === code;
+    radio.checked = radio.value === (code ?? 'auto');
     listed ||= radio.checked;
   }
   els.wikiCode.value = listed ? '' : code;
@@ -532,11 +551,12 @@ function selectLang(code) {
 // "uk.wikipedia.org › title" under the field: a pasted link shows its own wiki and title.
 function renderWikiLine() {
   const value = els.page.value.trim();
-  const input = value ? parseInput(value, state.wiki) : null;
-  els.wikiLineCode.textContent = input?.lang ?? state.wiki;
+  const input = value ? parseInput(value, null) : null;
+  const code = lineWiki(value);
+  els.wikiLineCode.textContent = code;
   els.wikiLineRest.textContent = ` › ${input ? input.title : value || t('titleHint')}`;
   els.wikiLine.classList.toggle('is-empty', !value);
-  els.wikiPickButton.setAttribute('aria-label', t('wikiPick', state.wiki));
+  els.wikiPickButton.setAttribute('aria-label', state.manual ? t('wikiPick', code) : t('wikiPickAuto', code));
 }
 
 function setTitle(value) {
@@ -699,7 +719,7 @@ els.uiPick.addEventListener('change', (event) => {
 
 els.wikiPick.addEventListener('change', (event) => {
   if (event.target.name !== 'wiki') return;
-  selectLang(event.target.value);
+  pickWiki(event.target.value === 'auto' ? null : event.target.value);
   closePick(els.wikiPick);
 });
 
@@ -713,7 +733,7 @@ function useWikiCode() {
     els.wikiCode.focus();
     return;
   }
-  selectLang(code);
+  pickWiki(code);
   closePick(els.wikiPick);
 }
 els.wikiCodeUse.addEventListener('click', useWikiCode);
@@ -758,7 +778,7 @@ window.addEventListener('popstate', () => {
   const title = params.get('page');
   state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
   if (lang && title && wikiCode(lang)) {
-    selectLang(lang);
+    state.pinned = { lang, title };
     setTitle(title);
     const cached = cache.get(cacheKey(lang, title));
     run((signal) => (cached ? present(lang, cached, 'none') : checkArticle(lang, title, signal, 'replace')), els.page);
@@ -774,22 +794,21 @@ window.addEventListener('popstate', () => {
 
 els.wikiForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  // A pasted URL brings its own language; a title is looked up in the picked one.
-  const input = parseInput(els.page.value, state.wiki);
+  // A pasted URL brings its own language; a title is looked up in the wiki the line shows.
+  const input = parseInput(els.page.value, lineWiki());
   run(async (signal) => {
     if (!input) throw new Problem('notWiki');
-    selectLang(input.lang);
     await checkArticle(input.lang, input.title, signal);
   }, els.page);
 });
 
 els.random.addEventListener('click', () => {
-  const lang = state.wiki;
+  const lang = lineWiki();
   run((signal) => randomArticle(lang, signal), els.page);
 });
 
 const runArticle = (lang, title) => {
-  selectLang(lang);
+  state.pinned = { lang, title };
   setTitle(title);
   run((signal) => checkArticle(lang, title, signal), els.page);
 };
@@ -827,7 +846,7 @@ els.page.addEventListener('input', () => {
     return;
   }
   if ([...els.suggestions.options].some((o) => o.value === els.page.value)) return;
-  const lang = state.wiki;
+  const lang = lineWiki(value);
   searchTimer = setTimeout(async () => {
     const controller = new AbortController();
     searchController = controller;
@@ -971,7 +990,7 @@ const startLang = params.get('wiki');
 const startPage = params.get('page');
 state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
 if (startLang && wikiCode(startLang) && startPage) {
-  selectLang(startLang);
+  state.pinned = { lang: startLang, title: startPage };
   setTitle(startPage);
   run((signal) => checkArticle(startLang, startPage, signal, 'replace'), els.page);
 }
