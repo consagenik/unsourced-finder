@@ -59,7 +59,7 @@ node --test                                           # тести
 
 ### Ліцензія
 
-MIT, див. [LICENSE](LICENSE).
+MIT, див. [LICENSE](LICENSE). Шрифти Manrope і Source Serif 4 у `docs/fonts/` поширюються за SIL Open Font License 1.1, тексти ліцензій лежать поруч зі шрифтами.
 
 ## English
 
@@ -118,4 +118,4 @@ Quote a `--wiki` title that has spaces: `--wiki en "New York City"`. The report 
 
 ### License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The Manrope and Source Serif 4 fonts in `docs/fonts/` are under the SIL Open Font License 1.1; the licence texts sit next to the fonts.
