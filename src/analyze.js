@@ -337,8 +337,10 @@ function countWords(text) {
   return eastAsian + text.replace(EAST_ASIAN, ' ').split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
 }
 
+// Cut at the last space up to 120 characters; a space before 80 would leave too little of
+// text written without spaces (Japanese, Chinese), so then cut at 120.
 function excerpt(text) {
   if (text.length <= 120) return text;
   const space = text.lastIndexOf(' ', 120);
-  return `${text.slice(0, space > 0 ? space : 120)}…`;
+  return `${text.slice(0, space >= 80 ? space : 120)}…`;
 }

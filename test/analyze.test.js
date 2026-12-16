@@ -355,3 +355,8 @@ test('an excerpt without spaces is cut at 120 characters', () => {
   const { excerpt } = wiki('漢'.repeat(150)).flagged[0];
   assert.equal(excerpt, `${'漢'.repeat(120)}…`);
 });
+
+test('an early space does not shorten an excerpt', () => {
+  const text = `東京都庁舎 ${'東'.repeat(150)}`; // the only space is at index 5
+  assert.equal(wiki(text).flagged[0].excerpt, `${text.slice(0, 120)}…`);
+});
