@@ -682,7 +682,7 @@ function renderReport() {
     if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
     if (withSource) meta.push(p.sourced ? t('hasSource') : t('noSource'));
     return h('li', { class: 'item' },
-      h('details', { class: 'item-d' },
+      h('details', { class: 'item-d', name: 'paragraph' },
         h('summary', { class: 'item-sum' },
           h('span', { class: 'item-meta' }, ...meta.map((m) => h('span', {}, m))),
           h('span', { class: 'item-text', lang }, p.text)),
@@ -1001,6 +1001,13 @@ els.report.addEventListener('click', (event) => {
   if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui)}`, 'copiedLink');
   else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
 });
+
+// One paragraph open at a time: the details share a name, so opening one closes the other. When
+// the closed one was above, the page shifts up; the opened paragraph is then brought back into view.
+els.report.addEventListener('toggle', (event) => {
+  const item = event.target;
+  if (item.matches?.('.item-d') && item.open && item.getBoundingClientRect().top < 0) item.scrollIntoView({ block: 'start' });
+}, true);
 
 // Section overview links move focus to their group heading, so keyboard users land there too.
 els.report.addEventListener('click', (event) => {
