@@ -327,7 +327,8 @@
   }
   /* on a phone: the three-part copy group stacks into rows; the header and the form bars keep
      one row, so the code link becomes an icon (its text stays as the accessible name), the wiki
-     line drops ".wikipedia.org" and the file hint gets its short form */
+     line drops ".wikipedia.org", the file hint gets its short form and the submit button keeps
+     only its arrow (the label stays as its accessible name) */
   @media (max-width: 34rem) {
     .seg-copy { display: grid; width: 100%; }
     .seg-copy span { border-right: 0; border-bottom: 1px solid var(--line); }
@@ -337,14 +338,12 @@
     .wb-host { display: none; }
     .hint-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .hint-short { display: inline; white-space: nowrap; }
+    .go { padding: .5rem; }
     .go-long { display: none; }
     .go-short { display: inline; }
+    .go > span:not(.go-long) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .hw-cols { grid-template-columns: 1fr; }
     .hw > .frame { padding-inline: 1rem; }
-  }
-  /* below 360px the short hint no longer fits next to the button; the file button keeps it as its description */
-  @media (max-width: 22.5rem) {
-    #file-hint { display: none; }
   }
 </style>
 <script type="module" src="app.js"></script>
