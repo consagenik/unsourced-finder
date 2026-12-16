@@ -3,7 +3,7 @@ import {
   fetchArticle, randomTitles, searchTitles, suggestTitles, WikipediaError,
 } from '../src/wikipedia.js';
 import {
-  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName, wikiCode, guessWikis,
+  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName, wikiCode, guessWikis, findArticle,
 } from './report.js';
 import { EXAMPLES } from './examples.js';
 
@@ -70,6 +70,7 @@ const STRINGS = {
     doneText: 'Звіт для вставленого тексту готовий.',
     errorPrefix: 'Помилка:',
     notFound: (title, host) => `На ${host} немає статті «${title}». Перевірте назву й мову.`,
+    notFoundIn: (title, codes) => `Немає статті «${title}» у цих Вікіпедіях: ${codes}. Перевірте назву або виберіть мову кнопкою з глобусом.`,
     maybe: 'Можливо, ви мали на увазі:',
     network: (host) => `Не вдалося зв'язатися з ${host}. Перевірте з'єднання з інтернетом і спробуйте ще раз.`,
     apiError: (info) => `Вікіпедія відповіла помилкою: ${info}`,
@@ -178,6 +179,7 @@ const STRINGS = {
     doneText: 'The report for the pasted text is ready.',
     errorPrefix: 'Error:',
     notFound: (title, host) => `There is no article "${title}" on ${host}. Check the title and the language.`,
+    notFoundIn: (title, codes) => `No article "${title}" in these Wikipedias: ${codes}. Check the title, or pick the language with the globe button.`,
     maybe: 'Maybe you meant:',
     network: (host) => `Could not reach ${host}. Check your internet connection and try again.`,
     apiError: (info) => `Wikipedia returned an error: ${info}`,
@@ -344,23 +346,30 @@ function problemFrom(e, lang) {
   }[e.code]?.() ?? new Problem('apiError', e.info ?? e.message);
 }
 
+async function fetchAndRemember(lang, title, signal) {
+  const article = { ...await fetchArticle(lang, title, { signal, headers: HEADERS }), checkedAt: new Date() };
+  remember(lang, article);
+  return article;
+}
+
+// Adds the search suggestions from one wiki to a notFound problem.
+async function withSuggestions(problem, lang, title, signal) {
+  const titles = await suggestTitles(lang, title, { signal, headers: HEADERS }).catch((err) => {
+    if (signal.aborted) throw err;
+    return [];
+  });
+  problem.suggestions = { lang, titles };
+  return problem;
+}
+
 // Fetches an article. A missing one becomes notFound, with search suggestions when asked for.
 async function loadArticle(lang, title, signal, { suggest = false } = {}) {
   try {
-    const article = { ...await fetchArticle(lang, title, { signal, headers: HEADERS }), checkedAt: new Date() };
-    remember(lang, article);
-    return article;
+    return await fetchAndRemember(lang, title, signal);
   } catch (e) {
     if (!(e instanceof WikipediaError) || e.code !== 'notFound') throw problemFrom(e, lang);
     const problem = new Problem('notFound', title, host(lang));
-    if (suggest) {
-      const titles = await suggestTitles(lang, title, { signal, headers: HEADERS }).catch((err) => {
-        if (signal.aborted) throw err;
-        return [];
-      });
-      problem.suggestions = { lang, titles };
-    }
-    throw problem;
+    throw suggest ? await withSuggestions(problem, lang, title, signal) : problem;
   }
 }
 
@@ -382,6 +391,61 @@ async function checkArticle(lang, title, signal, how = 'push') {
   state.message = { key: 'loading', args: [title] };
   renderMessage();
   present(lang, await loadArticle(lang, title, signal, { suggest: true }), how);
+}
+
+// A title with no known wiki: tried in each candidate wiki in turn while the code in the line
+// turns over. Nothing found names the wikis tried and suggests titles from the first one.
+async function detectArticle(langs, title, signal) {
+  state.message = { key: 'loading', args: [title] };
+  renderMessage();
+  startRoll();
+  let lang = langs[0];
+  let found;
+  try {
+    found = await findArticle(langs, (candidate) => {
+      lang = candidate;
+      return fetchAndRemember(candidate, title, signal);
+    });
+  } catch (e) {
+    // An aborted search leaves the line to the request that replaced it.
+    if (!signal.aborted) stopRoll();
+    if (e?.code !== 'notFound' || !e.tried) throw problemFrom(e, lang);
+    const problem = e.tried.length > 1 ? new Problem('notFoundIn', title, e.tried.join(', ')) : new Problem('notFound', title, host(e.tried[0]));
+    throw await withSuggestions(problem, langs[0], title, signal);
+  }
+  stopRoll();
+  present(found.lang, found.article, 'push');
+}
+
+// While the wiki is being found, the code in the line turns over (uk, en, de...); with reduced
+// motion it shows a still "…".
+const ROLL = ['uk', 'en', 'de', 'pl', 'fr', 'es', 'it', 'ja'];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let rollTimer = null;
+function startRoll() {
+  stopRoll();
+  els.wikiLine.classList.add('is-guessing');
+  if (reducedMotion.matches) {
+    els.wikiLineCode.textContent = '…';
+    return;
+  }
+  let i = 0;
+  const turn = () => {
+    els.wikiLineCode.textContent = ROLL[i++ % ROLL.length];
+    els.wikiLineCode.classList.remove('roll');
+    void els.wikiLineCode.offsetWidth; // restarts the animation
+    els.wikiLineCode.classList.add('roll');
+  };
+  turn();
+  rollTimer = setInterval(turn, 300);
+}
+function stopRoll() {
+  clearInterval(rollTimer);
+  rollTimer = null;
+  if (!els.wikiLine.classList.contains('is-guessing')) return;
+  els.wikiLine.classList.remove('is-guessing');
+  els.wikiLineCode.classList.remove('roll');
+  renderWikiLine();
 }
 
 // Takes up to three random articles in turn and keeps the first with at least three
@@ -408,6 +472,7 @@ async function randomArticle(lang, signal) {
 // overwrites a newer report.
 async function run(task, field) {
   state.controller?.abort();
+  stopRoll();
   const controller = new AbortController();
   state.controller = controller;
   setBusy(true);
@@ -530,9 +595,14 @@ function validity() {
 // field is known to be on, a manual pick, then the guess from the title's letters (with an
 // empty field, the UI language's wiki).
 function lineWiki(value = els.page.value.trim()) {
-  if (URL_LIKE.test(value)) return parseInput(value, null)?.lang ?? state.manual ?? guessWikis('', state.ui)[0];
+  return fixedWiki(value) ?? guessWikis(value, state.ui)[0];
+}
+
+// The wiki a Check uses without detection, or null when the title has to be looked for.
+function fixedWiki(value) {
+  if (URL_LIKE.test(value)) return parseInput(value, null)?.lang ?? null;
   if (state.pinned && value.replace(/_/g, ' ') === state.pinned.title.replace(/_/g, ' ')) return state.pinned.lang;
-  return state.manual ?? guessWikis(value, state.ui)[0];
+  return state.manual;
 }
 
 // A pick in the globe menu: a code, or null for Automatic.
@@ -553,7 +623,7 @@ function renderWikiLine() {
   const value = els.page.value.trim();
   const input = value ? parseInput(value, null) : null;
   const code = lineWiki(value);
-  els.wikiLineCode.textContent = code;
+  if (!els.wikiLine.classList.contains('is-guessing')) els.wikiLineCode.textContent = code;
   els.wikiLineRest.textContent = ` › ${input ? input.title : value || t('titleHint')}`;
   els.wikiLine.classList.toggle('is-empty', !value);
   els.wikiPickButton.setAttribute('aria-label', state.manual ? t('wikiPick', code) : t('wikiPickAuto', code));
@@ -753,6 +823,7 @@ function setMode(mode) {
   if (mode === state.mode) return;
   if (state.busy) {
     state.controller?.abort();
+    stopRoll();
     state.message = null;
   }
   state.mode = mode;
@@ -785,6 +856,7 @@ window.addEventListener('popstate', () => {
     return;
   }
   state.controller?.abort();
+  stopRoll();
   state.report = null;
   state.message = null;
   setTitle('');
@@ -794,11 +866,14 @@ window.addEventListener('popstate', () => {
 
 els.wikiForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  // A pasted URL brings its own language; a title is looked up in the wiki the line shows.
-  const input = parseInput(els.page.value, lineWiki());
+  // A pasted URL brings its own wiki, and so does a title already known to be on one or a manual
+  // pick; any other title is looked for in the guessed wikis.
+  const value = els.page.value.trim();
+  const input = parseInput(value, fixedWiki(value));
   run(async (signal) => {
     if (!input) throw new Problem('notWiki');
-    await checkArticle(input.lang, input.title, signal);
+    if (input.lang) await checkArticle(input.lang, input.title, signal);
+    else await detectArticle(guessWikis(input.title, state.ui), input.title, signal);
   }, els.page);
 });
 

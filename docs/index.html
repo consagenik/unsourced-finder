@@ -117,6 +117,10 @@
   .wb-target { font-size: .88rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .wb-lang { display: inline-block; min-width: 1.2em; text-align: right; font-weight: 600; color: var(--ink); }
   .wb-target.is-empty .wb-rest { color: var(--muted); }
+  .wb-target.is-guessing .wb-lang { color: var(--accent-text); }
+  .wb-lang.roll { animation: roll .3s ease-out; }
+  @keyframes roll { from { opacity: 0; transform: translateY(-.45em); } }
+  @media (prefers-reduced-motion: reduce) { .wb-lang.roll { animation: none; } }
   .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: 1rem auto 0; max-width: 46rem; font-size: .86rem; color: var(--muted); align-items: center; }
   .chip { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: .2rem .65rem; cursor: pointer; font-size: .86rem; color: var(--ink); text-decoration: none; line-height: 1.6; }
   .chip:hover { border-color: var(--ink); }
