@@ -109,8 +109,11 @@ test('paragraphMap marks each paragraph in order', () => {
 });
 
 test('examples data has one map letter per paragraph and a matching percent', () => {
-  assert.equal(EXAMPLES.length, 5);
-  for (const e of EXAMPLES) {
+  assert.deepEqual(Object.keys(EXAMPLES), ['uk', 'en']);
+  for (const [lang, set] of Object.entries(EXAMPLES)) for (const e of set) assert.equal(e.lang, lang, e.title);
+  assert.equal(EXAMPLES.uk.length, 5);
+  assert.equal(EXAMPLES.en.length, 5);
+  for (const e of [...EXAMPLES.uk, ...EXAMPLES.en]) {
     assert.match(e.map, /^[slx]+$/, e.title);
     assert.equal(e.map.length, e.total, e.title);
     assert.equal(e.sourcedPercent, Math.round((100 * e.map.split('s').length - 100) / e.total), e.title);

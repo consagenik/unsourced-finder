@@ -20,7 +20,7 @@ const STRINGS = {
     github: 'Код на GitHub',
     reportBug: 'Повідомити про помилку',
     uiPick: 'Мова сторінки',
-    pagePlaceholder: 'Назва статті або посилання, наприклад Київ',
+    pagePlaceholder: (example) => `Назва статті або посилання, наприклад ${example}`,
     textPlaceholder: 'Вставте текст статті: вікірозмітку або Markdown, формат визначиться сам',
     fileLine: 'Файл .wiki, .md чи .txt до 5 МБ, або перетягніть його в поле',
     fileOpen: 'Відкрити файл',
@@ -129,7 +129,7 @@ const STRINGS = {
     github: 'Code on GitHub',
     reportBug: 'Report a bug',
     uiPick: 'Page language',
-    pagePlaceholder: 'Article title or link, for example Kyiv',
+    pagePlaceholder: (example) => `Article title or link, for example ${example}`,
     textPlaceholder: 'Paste the article text: wikitext or Markdown, the format is detected automatically',
     fileLine: 'A .wiki, .md or .txt file up to 5 MB, or drop it onto the text box',
     fileOpen: 'Open a file',
@@ -527,10 +527,18 @@ function renderOutput() {
 
 // One row per example article: its figures and one square per paragraph.
 function renderExamples() {
-  els.exampleMaps.replaceChildren(...EXAMPLES.map((e) => h('li', {},
+  const set = EXAMPLES[state.ui];
+  els.exampleMaps.replaceChildren(...set.map((e) => h('li', {},
     h('button', { type: 'button', 'data-lang': e.lang, 'data-title': e.title },
       h('span', { class: 'mp-t' }, h('strong', { lang: e.lang }, e.title), h('span', {}, t('exampleLine', e.lang, e.total, e.sourcedPercent))),
       h('span', { class: 'mp-m', 'aria-hidden': 'true' }, ...[...e.map].map((c) => h('i', { class: `m-${c}` })))))));
+  // "Try": the set's lowest and highest sourced share, as plain links that also open in a new tab.
+  for (const chip of els.examples.querySelectorAll('a.chip')) chip.remove();
+  els.random.before(...[set[0], set.at(-1)].map((e) => h('a', {
+    class: 'chip', lang: e.lang, href: reportQuery(e.lang, e.title, DEFAULT_MIN_WORDS, state.ui),
+  }, e.title)));
+  // The field's example is the set's shortest title.
+  els.page.placeholder = t('pagePlaceholder', set.reduce((a, b) => (b.title.length < a.title.length ? b : a)).title);
 }
 
 function show(report, message) {
@@ -556,10 +564,6 @@ function applyStrings() {
   for (const radio of document.getElementsByName('ui')) radio.checked = radio.value === state.ui;
   renderWikiLine();
   renderExamples();
-  for (const link of els.examples.querySelectorAll('a')) {
-    const params = new URLSearchParams(link.search);
-    link.setAttribute('href', reportQuery(params.get('wiki'), params.get('page'), DEFAULT_MIN_WORDS, state.ui));
-  }
   validity();
   els.toggle.lang = state.ui === 'uk' ? 'en' : 'uk';
   renderMessage();
