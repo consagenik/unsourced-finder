@@ -5,6 +5,7 @@ import {
 import {
   DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName, wikiCode,
 } from './report.js';
+import { EXAMPLES } from './examples.js';
 
 const STRINGS = {
   uk: {
@@ -29,6 +30,13 @@ const STRINGS = {
     otherCode: 'Інший код',
     useCode: 'Вибрати',
     reportLabel: 'Звіт',
+    examplesTitle: 'Приклади',
+    examplesHint: 'Натисніть статтю, щоб відкрити її звіт',
+    exampleLine: (lang, total, pct) => `${lang} · ${total} абзаців · ${pct}% з джерелами`,
+    legendSourced: 'з джерелом',
+    legendLong: 'довгий без джерел',
+    legendShort: 'короткий без джерел',
+    legendNote: 'Один квадрат означає один абзац, у тому порядку, як вони йдуть у статті.',
     howTitle: 'Як рахує',
     howNote: 'Один квадрат означає один абзац, як у прикладах вище.',
     how1: 'Сторінка бере вікірозмітку статті просто з Вікіпедії й ділить її на абзаци. Розділи на кшталт «Примітки» чи «Посилання» не рахуються.',
@@ -128,6 +136,13 @@ const STRINGS = {
     otherCode: 'Other code',
     useCode: 'Use',
     reportLabel: 'Report',
+    examplesTitle: 'Examples',
+    examplesHint: 'Click an article to open its report',
+    exampleLine: (lang, total, pct) => `${lang} · ${total} paragraphs · ${pct}% with citations`,
+    legendSourced: 'with a citation',
+    legendLong: 'long, no citation',
+    legendShort: 'short, no citation',
+    legendNote: 'One square is one paragraph, in the order they appear in the article.',
     howTitle: 'How it counts',
     howNote: 'One square is one paragraph, as in the examples above.',
     how1: 'The page takes the article\'s wikitext straight from Wikipedia and splits it into paragraphs. Sections such as "References" or "External links" are not counted.',
@@ -240,6 +255,8 @@ const els = {
   output: $('output'),
   problem: $('problem'),
   report: $('report'),
+  examplesBand: $('examples-band'),
+  exampleMaps: $('example-maps'),
 };
 const buttons = [...document.querySelectorAll('form button[type="submit"]'), els.random];
 const radios = [...document.querySelectorAll('input[name="mode"]')];
@@ -427,6 +444,19 @@ function renderOutput() {
   else if (state.report) panel = 'ready';
   else if (m?.error || NOTICES.has(m?.key)) panel = 'error';
   els.output.dataset.state = panel;
+  // The examples stay above the output, folded once the first report is on its way.
+  if (panel !== 'empty' && !state.foldedExamples) {
+    state.foldedExamples = true;
+    els.examplesBand.open = false;
+  }
+}
+
+// One row per example article: its figures and one square per paragraph.
+function renderExamples() {
+  els.exampleMaps.replaceChildren(...EXAMPLES.map((e) => h('li', {},
+    h('button', { type: 'button', 'data-lang': e.lang, 'data-title': e.title },
+      h('span', { class: 'mp-t' }, h('strong', { lang: e.lang }, e.title), h('span', {}, t('exampleLine', e.lang, e.total, e.sourcedPercent))),
+      h('span', { class: 'mp-m', 'aria-hidden': 'true' }, ...[...e.map].map((c) => h('i', { class: `m-${c}` })))))));
 }
 
 function show(report, message) {
@@ -451,6 +481,7 @@ function applyStrings() {
   els.uiCode.textContent = state.ui;
   for (const radio of document.getElementsByName('ui')) radio.checked = radio.value === state.ui;
   renderWikiLine();
+  renderExamples();
   for (const link of els.examples.querySelectorAll('a')) {
     const params = new URLSearchParams(link.search);
     link.setAttribute('href', reportQuery(params.get('wiki'), params.get('page'), DEFAULT_MIN_WORDS, state.ui));
@@ -762,6 +793,11 @@ const runArticle = (lang, title) => {
   setTitle(title);
   run((signal) => checkArticle(lang, title, signal), els.page);
 };
+
+els.exampleMaps.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-title]');
+  if (button) runArticle(button.dataset.lang, button.dataset.title);
+});
 
 els.problem.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-title]');

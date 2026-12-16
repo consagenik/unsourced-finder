@@ -27,6 +27,12 @@ export function pickUi({ param, stored, languages = [] }) {
   return languages.some((l) => /^uk(?:-|$)/i.test(l)) ? 'uk' : 'en';
 }
 
+// One letter per paragraph, in article order, for the examples band: s has a citation,
+// l is long (over minWords) without one, x is short without one.
+export function paragraphMap(paragraphs, minWords) {
+  return paragraphs.map((p) => (p.sourced ? 's' : p.words > minWords ? 'l' : 'x')).join('');
+}
+
 // A Wikipedia language code as it appears in the address (be, zh-yue), or null.
 export function wikiCode(value) {
   const code = String(value ?? '').trim().toLowerCase();

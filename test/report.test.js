@@ -98,3 +98,21 @@ test('wikiCode accepts address codes and refuses anything else', () => {
   assert.equal(wikiCode('simple'), 'simple');
   for (const bad of ['', 'b', '!!', '1a', 'uk.wikipedia', 'a'.repeat(17), null, undefined]) assert.equal(wikiCode(bad), null, String(bad));
 });
+
+import { paragraphMap } from '../docs/report.js';
+import { EXAMPLES } from '../docs/examples.js';
+
+test('paragraphMap marks each paragraph in order', () => {
+  const p = (sourced, words) => ({ sourced, words });
+  assert.equal(paragraphMap([p(true, 90), p(false, 41), p(false, 40), p(true, 3)], 40), 'slxs');
+  assert.equal(paragraphMap([], 40), '');
+});
+
+test('examples data has one map letter per paragraph and a matching percent', () => {
+  assert.equal(EXAMPLES.length, 5);
+  for (const e of EXAMPLES) {
+    assert.match(e.map, /^[slx]+$/, e.title);
+    assert.equal(e.map.length, e.total, e.title);
+    assert.equal(e.sourcedPercent, Math.round((100 * e.map.split('s').length - 100) / e.total), e.title);
+  }
+});
