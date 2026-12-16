@@ -55,6 +55,7 @@ node --test                                           # тести
 - Вступ статті часто навмисно має менше приміток (WP:LEADCITE), тому позначені абзаци вступу варто оцінювати окремо.
 - Блоки коду в Markdown рахуються як абзаци.
 - Посилання «Відкрити у Вікіпедії» веде до абзацу через текстовий фрагмент (`#:~:text=`). Якщо браузер його не підтримує або текст не збігся, сторінка відкриється на початку розділу.
+- Тайська, лаоська, кхмерська й бірманська пишуться без пробілів між словами, тому кількість слів для них ненадійна.
 
 ### Ліцензія
 
@@ -113,6 +114,7 @@ Quote a `--wiki` title that has spaces: `--wiki en "New York City"`. The report 
 - The lead is often cited less on purpose (WP:LEADCITE), so flagged lead paragraphs need judgment.
 - Markdown code blocks count as paragraphs.
 - The "Open in Wikipedia" link jumps to the paragraph with a text fragment (`#:~:text=`). When the browser does not support it or the text does not match, the page opens at the start of the section.
+- Thai, Lao, Khmer and Burmese are written without spaces between words, so word counts for them are unreliable.
 
 ### License
 

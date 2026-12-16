@@ -14,6 +14,8 @@ Finds paragraphs without citations in an article (Wikipedia wikitext or Markdown
 ## Structure
 - `src/analyze.js`: core, `analyze(text, { format, minWords = 40 })`.
 - `src/cli.js`: `node src/cli.js <file> [--min-words N] [--json]`.
+- `src/wikipedia.js`: `fetchArticle`, `randomTitles`, `searchTitles`, `suggestTitles` for the Wikipedia API, browser-safe.
+- `docs/report.js`: pure helpers for the page (URL query, threshold parsing, talk-page text), tested in node.
 - `examples/`: sample inputs next to their exact expected CLI output.
 - `test/`: `node:test` suites; `test/fixtures/` holds CLI edge-case files.
 - `docs/`: the web page (`index.html` with inline CSS, `app.js`), no libraries, no build.
