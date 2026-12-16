@@ -198,7 +198,7 @@
   @media (prefers-reduced-motion: reduce) { .skel i, .out-ready { animation: none; } }
 
   /* report: head */
-  .r-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap; padding: 2rem 2rem 1.5rem; border-bottom: 1px solid var(--line-soft); }
+  .r-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap; padding: 1.5rem 2rem; border-bottom: 1px solid var(--line-soft); }
   .r-head > div:first-child { min-width: 0; }
   .r-head h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
   .r-head h2 a { text-decoration: none; }
@@ -235,10 +235,10 @@
   .item-sum { display: block; list-style: none; cursor: pointer; padding: 1rem 1rem 1rem; margin: 0 -1rem; border-radius: 6px; }
   .item-sum::-webkit-details-marker { display: none; }
   .item-sum:hover { background: var(--bg); }
-  .item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .78rem; color: var(--muted); margin-bottom: .5rem; }
+  .item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .78rem; color: var(--muted); margin-bottom: 0; }
   .item-meta::after { content: ""; width: .4rem; height: .4rem; margin: 0 .5rem 0 auto; align-self: center; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-25%) rotate(45deg); }
   .item-d[open] .item-meta::after { transform: translateY(25%) rotate(-135deg); }
-  .item-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font: 400 .97rem/1.7 "Source Serif 4", Georgia, serif; color: var(--ink); overflow-wrap: anywhere; }
+  .item-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font: 400 .97rem/1.6 "Source Serif 4", Georgia, serif; color: var(--ink); overflow-wrap: anywhere; }
   .item-d[open] .item-text { display: block; }
   .item-open { display: inline-block; margin: 0 0 1rem; font-size: .86rem; }
   .more { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: .92rem; }
@@ -308,6 +308,8 @@
     .r-body, .hw-who, .ft-c .frame { grid-template-columns: 1fr; }
     .doc { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 1.5rem 1rem; }
     .r-head, .out-msg { padding-inline: 1rem; }
+    .r-head { padding-block: 1rem; }
+    .item-text { line-height: 1.5; }
     .overview { columns: 1; }
     .maps button { grid-template-columns: 1fr; gap: .5rem; }
     .exbox > summary { padding-inline: 1rem; }
