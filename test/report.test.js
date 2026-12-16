@@ -89,3 +89,12 @@ test('talk-page excerpts are wrapped in nowiki', () => {
   const uk = talkPageText({ lang: 'uk', title: 'Київ', revid: 9, result: { minWords: 40, flagged: [{ index: 3, section: null, words: 50, excerpt }] } });
   assert.equal(uk.split('\n')[1], `* [[Київ|вступ]]: «<nowiki>${excerpt}</nowiki>» (слів: 50)`);
 });
+
+import { wikiCode } from '../docs/report.js';
+
+test('wikiCode accepts address codes and refuses anything else', () => {
+  assert.equal(wikiCode('be'), 'be');
+  assert.equal(wikiCode(' ZH-yue '), 'zh-yue');
+  assert.equal(wikiCode('simple'), 'simple');
+  for (const bad of ['', 'b', '!!', '1a', 'uk.wikipedia', 'a'.repeat(17), null, undefined]) assert.equal(wikiCode(bad), null, String(bad));
+});

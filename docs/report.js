@@ -27,6 +27,12 @@ export function pickUi({ param, stored, languages = [] }) {
   return languages.some((l) => /^uk(?:-|$)/i.test(l)) ? 'uk' : 'en';
 }
 
+// A Wikipedia language code as it appears in the address (be, zh-yue), or null.
+export function wikiCode(value) {
+  const code = String(value ?? '').trim().toLowerCase();
+  return /^[a-z][a-z0-9-]{1,15}$/.test(code) ? code : null;
+}
+
 // A file's format from its extension, as the CLI maps it; undefined means detect from the text.
 const FORMATS = { wiki: 'wikitext', wikitext: 'wikitext', md: 'markdown', markdown: 'markdown' };
 export function formatFromName(name) {

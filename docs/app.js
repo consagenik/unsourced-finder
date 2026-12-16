@@ -3,7 +3,7 @@ import {
   fetchArticle, randomTitles, searchTitles, suggestTitles, WikipediaError,
 } from '../src/wikipedia.js';
 import {
-  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName,
+  DEFAULT_MIN_WORDS, parseMinWords, reportQuery, withUi, pickUi, groupBySection, talkPageText, formatFromName, wikiCode,
 } from './report.js';
 
 const STRINGS = {
@@ -11,8 +11,35 @@ const STRINGS = {
     pageTitle: 'Абзаци без джерел у статтях Вікіпедії',
     metaDescription: 'Показує, які абзаци статті у Вікіпедії не мають жодної примітки, щоб рецензент знав, що перевіряти першим.',
     heading: 'Абзаци без джерел',
-    intro: 'Введіть назву статті або вставте посилання на неї. Сторінка покаже довгі абзаци без жодної примітки, і рецензент одразу побачить, з чого почати перевірку.',
+    crumb: 'Для рецензентів Вікіпедії',
+    h1a: 'Абзаци',
+    h1b: 'без джерел',
+    intro: 'Показує, які абзаци статті у Вікіпедії не мають жодної примітки, щоб рецензент знав, що перевіряти першим.',
     toggle: 'English',
+    github: 'Код на GitHub',
+    reportBug: 'Повідомити про помилку',
+    uiPick: 'Мова сторінки',
+    pagePlaceholder: 'Назва статті або посилання, наприклад Київ',
+    textPlaceholder: 'Вставте текст статті: вікірозмітку або Markdown, формат визначиться сам',
+    fileLine: 'Файл .wiki, .md чи .txt до 5 МБ, або перетягніть його в поле',
+    fileOpen: 'Відкрити файл',
+    titleHint: 'назва статті',
+    wikiPickTitle: 'Мовний розділ Вікіпедії',
+    wikiPick: (code) => `Мовний розділ Вікіпедії: ${code}`,
+    otherCode: 'Інший код',
+    useCode: 'Вибрати',
+    reportLabel: 'Звіт',
+    howTitle: 'Як рахує',
+    howNote: 'Один квадрат означає один абзац, як у прикладах вище.',
+    how1: 'Сторінка бере вікірозмітку статті просто з Вікіпедії й ділить її на абзаци. Розділи на кшталт «Примітки» чи «Посилання» не рахуються.',
+    how2: 'Абзац має джерело, якщо в ньому є хоч одна примітка: тег ref, шаблон sfn або схожий.',
+    how3: 'У список потрапляють абзаци без жодної примітки, довші за поріг. Типово це 40 слів, поріг можна змінити в самому звіті.',
+    how4: 'Позначки «потрібне джерело» рахуються окремо.',
+    who1Title: 'Рецензентам і патрулювальникам',
+    who1: 'Щоб одразу побачити, з якого розділу почати перевірку.',
+    who2Title: 'Авторам',
+    who2: 'Щоб перед номінацією знайти абзаци, яким ще бракує джерел. Підходить будь-який мовний розділ Вікіпедії або власний текст у вікірозмітці чи Markdown.',
+    footerNote: 'Безкоштовно, код відкритий. Усе рахується у вашому браузері, сервера в нас немає.',
     modeLegend: 'Що перевіряємо',
     modeWiki: 'Статтю з Вікіпедії',
     modePaste: 'Власний текст',
@@ -89,8 +116,35 @@ const STRINGS = {
     pageTitle: 'Paragraphs without citations in Wikipedia articles',
     metaDescription: 'Shows which paragraphs of a Wikipedia article have no footnote, so a reviewer knows what to check first.',
     heading: 'Paragraphs without citations',
-    intro: 'Enter an article title or paste a link to it. The page lists long paragraphs that have no footnote, so a reviewer can see where to start.',
+    crumb: 'For Wikipedia reviewers',
+    h1a: 'Paragraphs',
+    h1b: 'without citations',
+    intro: 'Shows which paragraphs of a Wikipedia article have no footnote, so a reviewer knows what to check first.',
     toggle: 'Українська',
+    github: 'Code on GitHub',
+    reportBug: 'Report a bug',
+    uiPick: 'Page language',
+    pagePlaceholder: 'Article title or link, for example Kyiv',
+    textPlaceholder: 'Paste the article text: wikitext or Markdown, the format is detected automatically',
+    fileLine: 'A .wiki, .md or .txt file up to 5 MB, or drop it onto the text box',
+    fileOpen: 'Open a file',
+    titleHint: 'article title',
+    wikiPickTitle: 'Wikipedia language',
+    wikiPick: (code) => `Wikipedia language: ${code}`,
+    otherCode: 'Other code',
+    useCode: 'Use',
+    reportLabel: 'Report',
+    howTitle: 'How it counts',
+    howNote: 'One square is one paragraph, as in the examples above.',
+    how1: 'The page takes the article\'s wikitext straight from Wikipedia and splits it into paragraphs. Sections such as "References" or "External links" are not counted.',
+    how2: 'A paragraph has a citation if it holds at least one footnote: a ref tag, an sfn template or something similar.',
+    how3: 'The list shows paragraphs with no footnote that are longer than the threshold. By default that is 40 words, and you can change it in the report itself.',
+    how4: 'Citation needed tags are counted separately.',
+    who1Title: 'Reviewers and patrollers',
+    who1: 'To see at once which section to check first.',
+    who2Title: 'Authors',
+    who2: 'To find the paragraphs that still need sources before a nomination. Any language edition of Wikipedia works, and so does your own text in wikitext or Markdown.',
+    footerNote: 'Free and open source. Everything is counted in your browser; we have no server.',
     modeLegend: 'What to check',
     modeWiki: 'A Wikipedia article',
     modePaste: 'Your own text',
@@ -165,7 +219,6 @@ const STRINGS = {
   },
 };
 
-const LANG_CODE = /^[a-z][a-z0-9-]{1,15}$/;
 const MAX_FILE = 5 * 1024 * 1024;
 const URL_LIKE = /^(?:https?:\/\/|[\w-]+(?:\.[\w-]+)+\/)/i;
 // Wikipedia asks tools to name themselves; browsers do not let a page set User-Agent.
@@ -175,12 +228,18 @@ const NOTICES = new Set(['empty', 'emptyText']);
 const $ = (id) => document.getElementById(id);
 const els = {
   toggle: $('ui-toggle'),
+  uiPick: $('ui-pick'),
+  uiCode: $('ui-code'),
   wikiForm: $('wiki-form'),
   page: $('page'),
-  lang: $('wiki-lang'),
-  langOther: $('lang-other'),
-  langCode: $('wiki-code'),
-  langCodeError: $('wiki-code-error'),
+  wikiPick: $('wiki-pick'),
+  wikiPickButton: $('wiki-pick-button'),
+  wikiCode: $('wiki-code'),
+  wikiCodeUse: $('wiki-code-use'),
+  wikiCodeError: $('wiki-code-error'),
+  wikiLine: $('wiki-line'),
+  wikiLineCode: $('wiki-line-code'),
+  wikiLineRest: $('wiki-line-rest'),
   random: $('random'),
   suggestions: $('page-suggestions'),
   examples: $('examples'),
@@ -189,14 +248,18 @@ const els = {
   file: $('file'),
   fileError: $('file-error'),
   status: $('status'),
+  statusView: $('status-view'),
+  output: $('output'),
+  problem: $('problem'),
   report: $('report'),
 };
-const buttons = [...document.querySelectorAll('form button')];
+const buttons = [...document.querySelectorAll('form button[type="submit"]'), els.random];
 const radios = [...document.querySelectorAll('input[name="mode"]')];
 
 // Each mode keeps its own last report and message; state.report and state.message are the shown mode's.
 const state = {
   ui: 'uk',
+  wiki: 'uk',
   mode: 'wiki',
   byMode: { wiki: { report: null, message: null }, paste: { report: null, message: null } },
   get report() { return this.byMode[this.mode].report; },
@@ -365,9 +428,22 @@ function setBusy(busy) {
   state.busy = busy;
   els.report.setAttribute('aria-busy', String(busy));
   for (const b of buttons) b.disabled = busy;
+  renderOutput();
+}
+
+// The output panel shows one part at a time: the skeleton while loading, the report, or a problem.
+function renderOutput() {
+  const m = state.message;
+  let panel = 'empty';
+  if (state.busy) panel = 'loading';
+  else if (state.report) panel = 'ready';
+  else if (m?.error || NOTICES.has(m?.key)) panel = 'error';
+  els.output.dataset.state = panel;
 }
 
 function show(report, message) {
+  // The heading takes focus below, so the panel must already show the report, not the skeleton.
+  setBusy(false);
   state.report = report;
   state.message = message;
   renderMessage();
@@ -382,6 +458,11 @@ function applyStrings() {
   document.title = t('pageTitle');
   document.querySelector('meta[name="description"]').content = t('metaDescription');
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
+  for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+  els.uiCode.textContent = state.ui;
+  for (const radio of document.getElementsByName('ui')) radio.checked = radio.value === state.ui;
+  renderWikiLine();
   for (const link of els.examples.querySelectorAll('a')) {
     const params = new URLSearchParams(link.search);
     link.setAttribute('href', reportQuery(params.get('wiki'), params.get('page'), DEFAULT_MIN_WORDS, state.ui));
@@ -392,17 +473,23 @@ function applyStrings() {
   renderReport();
 }
 
+// The message goes to the hidden live region; the panel shows it in its head, or in its body
+// for an error or a notice, with the search suggestions as buttons.
 function renderMessage() {
   const m = state.message;
-  els.status.classList.toggle('error', Boolean(m?.error));
+  const text = m ? `${m.error ? `${t('errorPrefix')} ` : ''}${t(m.key, ...m.args)}` : '';
   const titles = m?.suggestions?.titles ?? [];
-  els.status.replaceChildren(...[
-    m ? `${m.error ? `${t('errorPrefix')} ` : ''}${t(m.key, ...m.args)}` : '',
-    titles.length ? ' ' : null,
-    titles.length ? h('span', { class: 'suggest' }, t('maybe'), ...titles.map((title) => h('button', {
-      type: 'button', class: 'secondary', lang: m.suggestions.lang, 'data-lang': m.suggestions.lang, 'data-title': title,
+  els.status.textContent = titles.length ? `${text} ${t('maybe')} ${titles.join(', ')}` : text;
+  const problem = m?.error || NOTICES.has(m?.key);
+  els.statusView.textContent = problem ? '' : text;
+  els.problem.classList.toggle('error', Boolean(m?.error));
+  els.problem.replaceChildren(...(problem ? [
+    h('p', {}, text),
+    titles.length ? h('div', { class: 'suggest' }, t('maybe'), ...titles.map((title) => h('button', {
+      type: 'button', class: 'chip', lang: m.suggestions.lang, 'data-lang': m.suggestions.lang, 'data-title': title,
     }, title))) : null,
-  ].filter(Boolean));
+  ] : []));
+  renderOutput();
 }
 
 // The browser's own "fill in this field" comes in the browser's language; these follow the page's.
@@ -411,33 +498,32 @@ function validity() {
   els.text.setCustomValidity(els.text.value.trim() ? '' : t('emptyPaste'));
 }
 
-// The wiki language: a listed one, or the code typed under "Other…"; null when that code is invalid.
-function selectedLang() {
-  if (els.lang.value !== 'other') return els.lang.value;
-  const code = els.langCode.value.trim().toLowerCase();
-  return LANG_CODE.test(code) ? code : null;
-}
-
-// selectedLang() that also shows the inline message for an invalid code.
-function currentLang() {
-  const lang = selectedLang();
-  if (lang) els.langCode.removeAttribute('aria-invalid');
-  else els.langCode.setAttribute('aria-invalid', 'true');
-  els.langCodeError.textContent = lang ? '' : t('langCodeInvalid');
-  if (!lang) els.langCode.focus();
-  return lang;
-}
-
+// The Wikipedia to look titles up in: one from the globe picker's list, or a code typed there.
 function selectLang(code) {
-  const known = code !== 'other' && [...els.lang.options].some((o) => o.value === code);
-  els.lang.value = known ? code : 'other';
-  if (!known) els.langCode.value = code;
-  els.langOther.hidden = known;
+  state.wiki = code;
+  let listed = false;
+  for (const radio of document.getElementsByName('wiki')) {
+    radio.checked = radio.value === code;
+    listed ||= radio.checked;
+  }
+  els.wikiCode.value = listed ? '' : code;
+  renderWikiLine();
+}
+
+// "uk.wikipedia.org › title" under the field: a pasted link shows its own wiki and title.
+function renderWikiLine() {
+  const value = els.page.value.trim();
+  const input = value ? parseInput(value, state.wiki) : null;
+  els.wikiLineCode.textContent = input?.lang ?? state.wiki;
+  els.wikiLineRest.textContent = ` › ${input ? input.title : value || t('titleHint')}`;
+  els.wikiLine.classList.toggle('is-empty', !value);
+  els.wikiPickButton.setAttribute('aria-label', t('wikiPick', state.wiki));
 }
 
 function setTitle(value) {
   els.page.value = value;
   validity();
+  renderWikiLine();
 }
 
 function renderReport() {
@@ -546,8 +632,8 @@ function paragraphUrl(lang, title, section, excerpt) {
 
 // ---------- wiring ----------
 
-els.toggle.addEventListener('click', () => {
-  state.ui = state.ui === 'uk' ? 'en' : 'uk';
+function setUi(ui) {
+  state.ui = ui;
   try {
     localStorage.setItem('ui', state.ui);
   } catch {
@@ -555,6 +641,61 @@ els.toggle.addEventListener('click', () => {
   }
   history.replaceState(history.state, '', withUi(location.search, state.ui));
   applyStrings();
+}
+
+els.toggle.addEventListener('click', () => setUi(state.ui === 'uk' ? 'en' : 'uk'));
+
+// The two dropdowns close on Esc and on a click outside, and give focus back to their button.
+function closePick(pick) {
+  if (!pick.open) return;
+  pick.open = false;
+  pick.querySelector('summary').focus();
+}
+for (const pick of [els.uiPick, els.wikiPick]) {
+  pick.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && pick.open) {
+      event.preventDefault();
+      closePick(pick);
+    }
+  });
+}
+document.addEventListener('click', (event) => {
+  for (const pick of [els.uiPick, els.wikiPick]) if (pick.open && !pick.contains(event.target)) pick.open = false;
+});
+els.uiPick.addEventListener('change', (event) => {
+  if (event.target.name !== 'ui') return;
+  setUi(event.target.value);
+  closePick(els.uiPick);
+});
+
+els.wikiPick.addEventListener('change', (event) => {
+  if (event.target.name !== 'wiki') return;
+  selectLang(event.target.value);
+  closePick(els.wikiPick);
+});
+
+// A typed code is used only when it looks like a Wikipedia address part (be, zh-yue).
+function useWikiCode() {
+  const code = wikiCode(els.wikiCode.value);
+  if (code) els.wikiCode.removeAttribute('aria-invalid');
+  else els.wikiCode.setAttribute('aria-invalid', 'true');
+  els.wikiCodeError.textContent = code ? '' : t('langCodeInvalid');
+  if (!code) {
+    els.wikiCode.focus();
+    return;
+  }
+  selectLang(code);
+  closePick(els.wikiPick);
+}
+els.wikiCodeUse.addEventListener('click', useWikiCode);
+els.wikiCode.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  useWikiCode();
+});
+els.wikiCode.addEventListener('input', () => {
+  els.wikiCode.removeAttribute('aria-invalid');
+  els.wikiCodeError.textContent = '';
 });
 
 // Shows a mode with its own last report and message. A request still running belongs to the
@@ -587,7 +728,7 @@ window.addEventListener('popstate', () => {
   const lang = params.get('wiki');
   const title = params.get('page');
   state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
-  if (lang && title && LANG_CODE.test(lang)) {
+  if (lang && title && wikiCode(lang)) {
     selectLang(lang);
     setTitle(title);
     const cached = cache.get(cacheKey(lang, title));
@@ -604,10 +745,8 @@ window.addEventListener('popstate', () => {
 
 els.wikiForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  // A pasted URL brings its own language; a title needs a valid one from the form.
-  const lang = URL_LIKE.test(els.page.value.trim()) ? '' : currentLang();
-  if (lang === null) return;
-  const input = parseInput(els.page.value, lang);
+  // A pasted URL brings its own language; a title is looked up in the picked one.
+  const input = parseInput(els.page.value, state.wiki);
   run(async (signal) => {
     if (!input) throw new Problem('notWiki');
     selectLang(input.lang);
@@ -616,16 +755,8 @@ els.wikiForm.addEventListener('submit', (event) => {
 });
 
 els.random.addEventListener('click', () => {
-  const lang = currentLang();
-  if (lang) run((signal) => randomArticle(lang, signal), els.page);
-});
-
-els.lang.addEventListener('change', () => {
-  els.langOther.hidden = els.lang.value !== 'other';
-});
-els.langCode.addEventListener('input', () => {
-  els.langCode.removeAttribute('aria-invalid');
-  els.langCodeError.textContent = '';
+  const lang = state.wiki;
+  run((signal) => randomArticle(lang, signal), els.page);
 });
 
 const runArticle = (lang, title) => {
@@ -634,14 +765,14 @@ const runArticle = (lang, title) => {
   run((signal) => checkArticle(lang, title, signal), els.page);
 };
 
-els.status.addEventListener('click', (event) => {
+els.problem.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-title]');
   if (button) runArticle(button.dataset.lang, button.dataset.title);
 });
 
 // Example links work as plain links; a plain click runs the report in place.
 els.examples.addEventListener('click', (event) => {
-  const link = event.target.closest('a');
+  const link = event.target.closest('a.chip');
   if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   const params = new URLSearchParams(link.search);
@@ -653,6 +784,7 @@ let searchTimer;
 let searchController;
 els.page.addEventListener('input', () => {
   validity();
+  renderWikiLine();
   clearTimeout(searchTimer);
   searchController?.abort();
   const value = els.page.value.trim();
@@ -661,8 +793,7 @@ els.page.addEventListener('input', () => {
     return;
   }
   if ([...els.suggestions.options].some((o) => o.value === els.page.value)) return;
-  const lang = selectedLang();
-  if (!lang) return;
+  const lang = state.wiki;
   searchTimer = setTimeout(async () => {
     const controller = new AbortController();
     searchController = controller;
@@ -760,6 +891,8 @@ async function openFile(file) {
     return;
   }
   validity();
+  // As in the design, the line next to the file button names the file it opened.
+  $('file-hint').textContent = file.name;
   checkText(formatFromName(file.name));
 }
 
@@ -788,7 +921,7 @@ applyStrings();
 const startLang = params.get('wiki');
 const startPage = params.get('page');
 state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
-if (startLang && LANG_CODE.test(startLang) && startPage) {
+if (startLang && wikiCode(startLang) && startPage) {
   selectLang(startLang);
   setTitle(startPage);
   run((signal) => checkArticle(startLang, startPage, signal, 'replace'), els.page);
