@@ -425,6 +425,7 @@ async function detectArticle(langs, title, signal) {
 // motion it shows a still "…".
 const ROLL = ['uk', 'en', 'de', 'pl', 'fr', 'es', 'it', 'ja'];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const scrollBehavior = () => (reducedMotion.matches ? 'auto' : 'smooth');
 let rollTimer = null;
 function startRoll() {
   stopRoll();
@@ -492,7 +493,8 @@ async function run(task, field) {
     };
     renderReport();
     renderMessage();
-    field.focus();
+    // The error shows in the output panel, so the page stays where it is.
+    field.focus({ preventScroll: true });
   } finally {
     if (state.controller === controller) setBusy(false);
   }
@@ -553,7 +555,19 @@ function show(report, message) {
   state.message = message;
   renderMessage();
   renderReport();
-  $('report-heading').focus();
+  // A report that arrives mid-scroll joins the scroll instead of jumping.
+  $('report-heading').focus({ preventScroll: true });
+  els.output.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+}
+
+// A check the reader started folds the examples, every time, and brings the output into view.
+// Focus left inside the folded examples moves to their summary.
+function revealOutput() {
+  const summary = els.examplesBand.querySelector('summary');
+  const focusInBody = els.examplesBand.contains(document.activeElement) && !summary.contains(document.activeElement);
+  els.examplesBand.open = false;
+  if (focusInBody) summary.focus({ preventScroll: true });
+  els.output.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 
 // ---------- rendering ----------
@@ -840,10 +854,26 @@ function setMode(mode) {
   }
   state.mode = mode;
   for (const radio of radios) radio.checked = radio.value === mode;
+  const [from, to] = mode === 'wiki' ? [els.pasteForm, els.wikiForm] : [els.wikiForm, els.pasteForm];
+  const start = from.getBoundingClientRect().height;
+  for (const form of [els.wikiForm, els.pasteForm]) for (const a of form.getAnimations()) a.cancel();
   els.wikiForm.hidden = mode !== 'wiki';
   els.pasteForm.hidden = mode !== 'paste';
+  if (!reducedMotion.matches) morphForm(to, start);
   renderMessage();
   renderReport();
+}
+
+// The form that comes in grows or shrinks from the old one's height and fades in, so the chips
+// below follow smoothly. It clips only while it moves: the wiki-language menu hangs out of it.
+function morphForm(form, start) {
+  const end = form.getBoundingClientRect().height;
+  form.classList.add('is-morphing');
+  const animation = form.animate({ height: [`${start}px`, `${end}px`], opacity: [0, 1] }, { duration: 200, easing: 'ease-out' });
+  // Finish and cancel events come a frame late; a newer animation on the form keeps the class.
+  animation.onfinish = animation.oncancel = () => {
+    if (!form.getAnimations().length) form.classList.remove('is-morphing');
+  };
 }
 
 for (const radio of radios) radio.addEventListener('change', () => setMode(radio.value));
@@ -887,17 +917,20 @@ els.wikiForm.addEventListener('submit', (event) => {
     if (input.lang) await checkArticle(input.lang, input.title, signal);
     else await detectArticle(guessWikis(input.title, state.ui), input.title, signal);
   }, els.page);
+  revealOutput();
 });
 
 els.random.addEventListener('click', () => {
   const lang = lineWiki();
   run((signal) => randomArticle(lang, signal), els.page);
+  revealOutput();
 });
 
 const runArticle = (lang, title) => {
   state.pinned = { lang, title };
   setTitle(title);
   run((signal) => checkArticle(lang, title, signal), els.page);
+  revealOutput();
 };
 
 els.exampleMaps.addEventListener('click', (event) => {
@@ -1031,7 +1064,9 @@ els.report.addEventListener('click', (event) => {
   const link = event.target.closest('a[href^="#group-"]');
   if (!link) return;
   event.preventDefault();
-  $(link.getAttribute('href').slice(1))?.focus();
+  const heading = $(link.getAttribute('href').slice(1));
+  heading?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+  heading?.focus({ preventScroll: true });
 });
 
 // Analyzes the text box; format undefined means detect it from the text.
@@ -1042,6 +1077,7 @@ function checkText(format) {
     history.pushState({ mode: 'paste' }, '', `?ui=${state.ui}`);
     show({ lang: null, title: null, text: els.text.value, format, result }, { key: 'doneText', args: [] });
   }, els.text);
+  revealOutput();
 }
 
 els.pasteForm.addEventListener('submit', (event) => {

@@ -100,6 +100,8 @@
   .seg-top label:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
   .tool { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   .tool:focus-within { border-color: var(--faint); }
+  /* only while the mode switch animates the height: the wiki-language menu hangs out of the form */
+  .tool.is-morphing { overflow: clip; }
   /* the field itself has no outline, so the card carries the focus ring */
   .tool:has(.field-row input:focus-visible, .paste textarea:focus-visible) { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
   .field-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1rem 1rem 1rem; }
@@ -133,7 +135,7 @@
 
   /* output panel */
   #output-area .frame { padding: 0 2rem 4rem; }
-  .out { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: clip; }
+  .out { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: clip; scroll-margin-top: 1rem; }
   .out-head { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 1rem; border-bottom: 1px solid var(--line-soft); font-size: .84rem; color: var(--muted); }
   .out[data-state="empty"] { display: none; }
   .out:not([data-state="loading"]) .skel, .out:not([data-state="ready"]) .out-ready, .out:not([data-state="error"]) .out-msg { display: none; }
