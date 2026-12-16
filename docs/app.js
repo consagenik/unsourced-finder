@@ -95,6 +95,7 @@ const STRINGS = {
     overviewShort: (n) => `Розділи (${n})`,
     stepDown: 'Менше на 5',
     stepUp: 'Більше на 5',
+    figuresSummary: (pct) => `${pct}% з джерелами`,
     percentLabel: 'абзаців мають джерело',
     total: 'Абзаців',
     sourced: 'З джерелами',
@@ -205,6 +206,7 @@ const STRINGS = {
     overviewShort: (n) => `Sections (${n})`,
     stepDown: 'Lower by 5',
     stepUp: 'Raise by 5',
+    figuresSummary: (pct) => `${pct}% with citations`,
     percentLabel: 'of paragraphs have a citation',
     total: 'Paragraphs',
     sourced: 'With citations',
@@ -546,6 +548,7 @@ function renderExamples() {
 function show(report, message) {
   // The heading takes focus below, so the panel must already show the report, not the skeleton.
   setBusy(false);
+  state.figuresOpen = false;
   state.report = report;
   state.message = message;
   renderMessage();
@@ -720,7 +723,10 @@ function renderReport() {
     ['short', t('short', n), short.length],
     ['cn', t('markers'), result.citationNeeded],
   ];
-  const side = h('aside', { class: 'side' }, h('div', { class: 'stick' },
+  // Side column on a wide screen, always open; a folded block above the paragraphs below the
+  // breakpoint, open only when the reader opened it.
+  const side = h('aside', { class: 'side' }, h('div', { class: 'stick' }, h('details', { class: 'figs', open: narrow.matches && !state.figuresOpen ? null : '' },
+    h('summary', {}, t('figuresSummary', result.sourcedPercent)), h('div', {},
     h('p', { class: 'lead' }, h('strong', {}, `${result.sourcedPercent}%`), t('percentLabel')),
     h('div', { class: 'split', 'aria-hidden': 'true' },
       ...[['sourced', result.sourcedParagraphs], ['listed', listed.length], ['short', short.length]]
@@ -737,7 +743,7 @@ function renderReport() {
         }),
         h('button', { type: 'button', 'data-step': '5', 'aria-label': t('stepUp') }, '+')),
       h('p', { id: 'min-help' }, t('threshold', n)),
-      h('p', { id: 'min-error', class: 'field-error' }))));
+      h('p', { id: 'min-error', class: 'field-error' }))))));
 
   els.report.replaceChildren(head, h('div', { class: 'r-body' }, doc, side));
 }
@@ -1000,6 +1006,17 @@ els.report.addEventListener('click', (event) => {
   const r = state.report;
   if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui)}`, 'copiedLink');
   else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
+});
+
+// The figures fold only below the breakpoint where the report becomes one column; the reader's
+// choice there survives a new threshold, and a wide screen always shows them.
+const narrow = matchMedia('(max-width: 860px)');
+els.report.addEventListener('toggle', (event) => {
+  if (event.target.matches?.('.figs') && narrow.matches) state.figuresOpen = event.target.open;
+}, true);
+narrow.addEventListener('change', () => {
+  const figs = els.report.querySelector('.figs');
+  if (figs) figs.open = !narrow.matches || state.figuresOpen;
 });
 
 // One paragraph open at a time: the details share a name, so opening one closes the other. When

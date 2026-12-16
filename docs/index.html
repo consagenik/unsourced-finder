@@ -248,6 +248,7 @@
   /* report: figures */
   .side { padding: 2rem 1.5rem; }
   .stick { position: sticky; top: 1rem; }
+  .figs > summary { display: none; }
   .lead { margin: 0 0 1rem; color: var(--ink-2); font-size: .9rem; }
   .lead strong { display: block; font-size: 2rem; color: var(--ink); letter-spacing: -.03em; line-height: 1.1; }
   .split { display: flex; gap: 2px; height: .55rem; border-radius: 3px; overflow: hidden; margin-bottom: 1rem; }
@@ -306,7 +307,13 @@
     .top { padding-inline: 1rem; }
     #output-area .frame { padding: 0 1rem 3rem; }
     .r-body, .hw-who, .ft-c .frame { grid-template-columns: 1fr; }
-    .doc { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 1.5rem 1rem; }
+    .doc { border-right: 0; padding: 1.5rem 1rem; }
+    /* the figures come first, folded, with the key figure in their summary */
+    .side { order: -1; padding: 1.5rem 1rem 0; }
+    .stick { position: static; }
+    .figs { border: 1px solid var(--line); border-radius: 8px; }
+    .figs > summary { display: list-item; cursor: pointer; padding: .5rem 1rem; font-weight: 600; font-size: .94rem; }
+    .figs > div { padding: .5rem 1rem 1rem; }
     .r-head, .out-msg { padding-inline: 1rem; }
     .r-head { padding-block: 1rem; }
     .item-text { line-height: 1.5; }
