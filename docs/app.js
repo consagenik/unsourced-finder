@@ -11,7 +11,6 @@ const STRINGS = {
   uk: {
     pageTitle: 'Абзаци без джерел у статтях Вікіпедії',
     metaDescription: 'Показує, які абзаци статті у Вікіпедії не мають жодної примітки, щоб рецензент знав, що перевіряти першим.',
-    heading: 'Абзаци без джерел',
     crumb: 'Для рецензентів Вікіпедії',
     h1a: 'Абзаци',
     h1b: 'без джерел',
@@ -23,6 +22,7 @@ const STRINGS = {
     pagePlaceholder: (example) => `Назва статті або посилання, наприклад ${example}`,
     textPlaceholder: 'Вставте текст статті: вікірозмітку або Markdown, формат визначиться сам',
     fileLine: 'Файл .wiki, .md чи .txt до 5 МБ, або перетягніть його в поле',
+    fileLineShort: 'Файл до 5 МБ',
     fileOpen: 'Відкрити файл',
     titleHint: 'назва статті',
     wikiPickTitle: 'Мовний розділ Вікіпедії',
@@ -120,7 +120,6 @@ const STRINGS = {
   en: {
     pageTitle: 'Paragraphs without citations in Wikipedia articles',
     metaDescription: 'Shows which paragraphs of a Wikipedia article have no footnote, so a reviewer knows what to check first.',
-    heading: 'Paragraphs without citations',
     crumb: 'For Wikipedia reviewers',
     h1a: 'Paragraphs',
     h1b: 'without citations',
@@ -132,6 +131,7 @@ const STRINGS = {
     pagePlaceholder: (example) => `Article title or link, for example ${example}`,
     textPlaceholder: 'Paste the article text: wikitext or Markdown, the format is detected automatically',
     fileLine: 'A .wiki, .md or .txt file up to 5 MB, or drop it onto the text box',
+    fileLineShort: 'File up to 5 MB',
     fileOpen: 'Open a file',
     titleHint: 'article title',
     wikiPickTitle: 'Wikipedia language',
