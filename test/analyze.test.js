@@ -331,3 +331,27 @@ test('a source template is still not text and still a source', () => {
 test('a wikilink label may contain brackets', () => {
   assert.equal(wiki('звук [[Неогублений голосний|[ɨ]]] і [[a|b [c] d]]').paragraphs[0].text, 'звук [ɨ] і b [c] d');
 });
+
+test('Han, Hiragana and Katakana characters count as one word each', () => {
+  const kanjiKana = '東京は日本の首都でありカタカナもありますひらがなとかんじです'; // 30 characters
+  assert.equal([...kanjiKana].length, 30);
+  const text = `${kanjiKana} ${words(15, 'word')}`;
+  assert.equal(wiki(text).paragraphs[0].words, 45);
+});
+
+test('an all-Han paragraph is listed past 40 characters', () => {
+  assert.equal(wiki('漢'.repeat(40)).flagged.length, 0);
+  const listed = wiki('漢'.repeat(41)).flagged;
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].words, 41);
+});
+
+test('Ukrainian and Hangul text is counted by spaces as before', () => {
+  assert.equal(wiki(`${words(20)} Київ, 2024 року — столиця.`).paragraphs[0].words, 24);
+  assert.equal(wiki('서울은 한국의 수도이다').paragraphs[0].words, 3);
+});
+
+test('an excerpt without spaces is cut at 120 characters', () => {
+  const { excerpt } = wiki('漢'.repeat(150)).flagged[0];
+  assert.equal(excerpt, `${'漢'.repeat(120)}…`);
+});

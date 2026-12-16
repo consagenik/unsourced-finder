@@ -61,7 +61,7 @@ export function analyze(text, { format, minWords = 40 } = {}) {
   const paragraphs = [];
   for (const { section, raw } of blocks) {
     const text = collapse(visible(raw));
-    const words = text.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
+    const words = countWords(text);
     if (!words) continue;
     total++;
     const { hasSource, markers } = wiki ? wikiCitations(raw) : markdownCitations(raw);
@@ -328,6 +328,14 @@ function visibleMarkdown(s) {
 // ---------- shared ----------
 
 const collapse = (s) => s.replace(/\s+/g, ' ').trim();
+
+// Han, Hiragana and Katakana are written without spaces, so each of their characters is one
+// word (as Word counts East Asian text); the rest is counted between spaces.
+const EAST_ASIAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu;
+function countWords(text) {
+  const eastAsian = text.match(EAST_ASIAN)?.length ?? 0;
+  return eastAsian + text.replace(EAST_ASIAN, ' ').split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
+}
 
 function excerpt(text) {
   if (text.length <= 120) return text;
