@@ -66,6 +66,13 @@ test('reportQuery carries ui when given', () => {
   assert.equal(query('en', 'Kyiv', 60, 'uk'), '?wiki=en&page=Kyiv&min=60&ui=uk');
 });
 
+test('reportQuery adds view=full between min and ui, nothing for the list view', () => {
+  assert.equal(query('en', 'Kyiv', 60, 'uk', 'full'), '?wiki=en&page=Kyiv&min=60&view=full&ui=uk');
+  assert.equal(query('en', 'Kyiv', 40, 'en', 'full'), '?wiki=en&page=Kyiv&view=full&ui=en');
+  assert.equal(query('en', 'Kyiv', 60, 'uk', 'list'), '?wiki=en&page=Kyiv&min=60&ui=uk');
+  assert.equal(query('en', 'Kyiv', 60, 'uk', undefined), '?wiki=en&page=Kyiv&min=60&ui=uk');
+});
+
 test('withUi sets ui and keeps the rest as written', () => {
   assert.equal(withUi('?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2&ui=uk&min=60', 'en'), '?wiki=uk&page=%D0%9A%D0%B8%D1%97%D0%B2&min=60&ui=en');
   assert.equal(withUi('', 'uk'), '?ui=uk');

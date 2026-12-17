@@ -9,10 +9,10 @@ export function parseMinWords(value) {
 }
 
 // The page's own query string for a Wikipedia report; min only when it is not the default,
-// ui when given.
-export function reportQuery(lang, title, minWords, ui) {
+// view only for the full view, ui when given.
+export function reportQuery(lang, title, minWords, ui, view) {
   const min = minWords === DEFAULT_MIN_WORDS ? '' : `&min=${minWords}`;
-  return `?wiki=${encodeURIComponent(lang)}&page=${encodeURIComponent(title)}${min}${ui ? `&ui=${ui}` : ''}`;
+  return `?wiki=${encodeURIComponent(lang)}&page=${encodeURIComponent(title)}${min}${view === 'full' ? '&view=full' : ''}${ui ? `&ui=${ui}` : ''}`;
 }
 
 // The query string with ui set, the other parameters kept as they are written.

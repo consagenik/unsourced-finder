@@ -118,6 +118,10 @@ const STRINGS = {
     markersHeading: (n) => `Абзаци з позначкою «потрібне джерело» (${n})`,
     open: 'Відкрити у Вікіпедії',
     none: (n) => `Абзаців понад ${n} слів без джерел немає.`,
+    viewLegend: 'Вигляд звіту',
+    viewList: 'Список',
+    viewFull: 'Усі абзаци',
+    highlightHint: 'Натисніть рядок, щоб сховати або показати його підсвітку.',
   },
   en: {
     pageTitle: 'Paragraphs without citations in Wikipedia articles',
@@ -229,6 +233,10 @@ const STRINGS = {
     markersHeading: (n) => `Paragraphs with citation needed tags (${n})`,
     open: 'Open in Wikipedia',
     none: (n) => `No paragraph over ${n} words is missing a citation.`,
+    viewLegend: 'Report view',
+    viewList: 'List',
+    viewFull: 'All paragraphs',
+    highlightHint: 'Click a row to hide or show its highlight.',
   },
 };
 
@@ -288,6 +296,10 @@ const state = {
   controller: null,
   busy: false,
   minWords: DEFAULT_MIN_WORDS,
+  // 'list' or 'full' (every paragraph, tinted by status); kept across reports in one visit.
+  view: 'list',
+  // The full view's categories whose highlight is off: 'sourced', 'listed', 'short'. A new report clears it.
+  hidden: new Set(),
 };
 
 // The last 10 articles, so Back and Forward show a report without fetching it again.
@@ -381,7 +393,7 @@ async function loadArticle(lang, title, signal, { suggest = false } = {}) {
 function present(lang, article, how) {
   const resolved = article.title;
   state.pinned = { lang, title: resolved };
-  if (how !== 'none') history[`${how}State`](null, '', reportQuery(lang, resolved, state.minWords, state.ui));
+  if (how !== 'none') history[`${how}State`](null, '', reportQuery(lang, resolved, state.minWords, state.ui, state.view));
   setTitle(resolved);
   const result = analyze(article.wikitext, { format: 'wikitext', minWords: state.minWords });
   if (!result.totalParagraphs) throw new Problem('empty', resolved);
@@ -551,6 +563,7 @@ function show(report, message) {
   // The heading takes focus below, so the panel must already show the report, not the skeleton.
   setBusy(false);
   state.figuresOpen = false;
+  state.hidden = new Set();
   state.report = report;
   state.message = message;
   renderMessage();
@@ -717,9 +730,37 @@ function renderReport() {
     note ? h('p', { class: 'more-note' }, note) : null,
     ...groupList(groupBySection(paragraphs), withSource, false));
 
+  const full = state.view === 'full';
+  const viewSwitch = h('fieldset', { class: 'seg-top seg-view' },
+    h('legend', { class: 'sr' }, t('viewLegend')),
+    ...[['list', 'viewList'], ['full', 'viewFull']].map(([value, key]) => h('label', {},
+      h('input', {
+        type: 'radio', name: 'view', value, checked: state.view === value ? '' : null,
+      }), h('span', {}, t(key)))));
+
+  // Full view: every paragraph as an open block, tinted by its status, which the meta line also names.
+  const status = (p) => (p.sourced ? 'sourced' : p.words > n ? 'listed' : 'short');
+  const block = (p) => {
+    const meta = [t('paragraphOf', p.index, total), `${t('words')}: ${p.words}`];
+    if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
+    meta.push(p.sourced ? t('hasSource') : t('noSource'));
+    return h('li', { class: `para p-${status(p)}` },
+      h('span', { class: 'para-meta' }, ...meta.map((m) => h('span', {}, m))),
+      h('p', { class: 'para-text', lang }, p.text),
+      lang && !p.sourced ? h('a', { class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt) }, t('open')) : null);
+  };
+  const fullDoc = () => h('div', { class: ['doc', ...[...state.hidden].map((key) => `hide-${key}`)].join(' ') },
+    viewSwitch,
+    ...groupBySection(result.paragraphs).flatMap((g) => [
+      h('h3', { class: 'g-head' }, sectionName(g.section), h('span', { class: 'g-count' }, String(g.items.length))),
+      g.section === null ? h('p', { class: 'lead-note' }, t('leadNote')) : null,
+      h('ol', { class: 'paras' }, ...g.items.map(block)),
+    ]));
+
   const groups = groupBySection(listed);
   const marked = result.paragraphs.filter((p) => p.citationNeeded > 0);
-  const doc = h('div', { class: 'doc' },
+  const doc = full ? fullDoc() : h('div', { class: 'doc' },
+    viewSwitch,
     groups.length ? h('details', { class: 'nav-c' },
       h('summary', {}, t('overviewShort', groups.length)),
       h('nav', { 'aria-label': t('overviewTitle') },
@@ -745,8 +786,15 @@ function renderReport() {
     h('div', { class: 'split', 'aria-hidden': 'true' },
       ...[['sourced', result.sourcedParagraphs], ['listed', listed.length], ['short', short.length]]
         .map(([key, value]) => h('span', { class: `s-${key}`, style: `flex-grow:${value}` }))),
-    h('ul', { class: 'counters' }, ...figures.map(([key, label, value]) => h('li', { class: `c c-${key}` },
-      h('span', { class: 'c-label' }, label), h('strong', { class: 'c-num' }, String(value))))),
+    h('ul', { class: 'counters' }, ...figures.map(([key, label, value]) => {
+      const row = [h('span', { class: 'c-label' }, label), h('strong', { class: 'c-num' }, String(value))];
+      // In the full view the three status rows switch their highlight on and off.
+      if (!full || !HIGHLIGHTS.includes(key)) return h('li', { class: `c c-${key}` }, ...row);
+      return h('li', {}, h('button', {
+        type: 'button', class: `c c-${key} c-toggle`, 'data-highlight': key, 'aria-pressed': String(!state.hidden.has(key)),
+      }, ...row));
+    })),
+    full ? h('p', { class: 'c-hint' }, t('highlightHint')) : null,
     h('p', { class: 'addsup' }, t('addsUp', result.sourcedParagraphs, listed.length, short.length, total)),
     h('form', { id: 'threshold-form', class: 'threshold', novalidate: '' },
       h('label', { for: 'min-words' }, t('thresholdLabel')),
@@ -761,6 +809,8 @@ function renderReport() {
 
   els.report.replaceChildren(head, h('div', { class: 'r-body' }, doc, side));
 }
+
+const HIGHLIGHTS = ['sourced', 'listed', 'short'];
 
 function articleUrl(lang, title) {
   return `https://${host(lang)}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
@@ -890,6 +940,7 @@ window.addEventListener('popstate', () => {
   const lang = params.get('wiki');
   const title = params.get('page');
   state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
+  state.view = params.get('view') === 'full' ? 'full' : 'list';
   if (lang && title && wikiCode(lang)) {
     state.pinned = { lang, title };
     setTitle(title);
@@ -994,7 +1045,7 @@ function applyThreshold(focusSelector) {
   const report = state.report;
   state.minWords = value;
   report.result = analyze(report.text, { format: report.format, minWords: value });
-  if (report.lang) history.replaceState(null, '', reportQuery(report.lang, report.title, value, state.ui));
+  if (report.lang) history.replaceState(null, '', reportQuery(report.lang, report.title, value, state.ui, state.view));
   state.message = { key: 'thresholdDone', args: [value] };
   renderMessage();
   renderReport();
@@ -1008,6 +1059,25 @@ els.report.addEventListener('submit', (event) => {
 });
 els.report.addEventListener('change', (event) => {
   if (event.target.id === 'min-words') applyThreshold('#min-words');
+  else if (event.target.name === 'view') setView(event.target.value);
+});
+
+// A view switch re-renders the report from the kept result; focus goes back to the checked radio.
+function setView(view) {
+  state.view = view;
+  const r = state.report;
+  if (r.lang) history.replaceState(null, '', reportQuery(r.lang, r.title, r.result.minWords, state.ui, state.view));
+  renderReport();
+  els.report.querySelector('input[name="view"]:checked')?.focus();
+}
+
+// A status row in the full view's figures hides or shows that status's highlight.
+els.report.addEventListener('click', (event) => {
+  const key = event.target.closest('[data-highlight]')?.dataset.highlight;
+  if (!key) return;
+  if (!state.hidden.delete(key)) state.hidden.add(key);
+  renderReport();
+  els.report.querySelector(`[data-highlight="${key}"]`)?.focus();
 });
 els.report.addEventListener('click', (event) => {
   const step = event.target.closest('[data-step]')?.dataset.step;
@@ -1037,7 +1107,7 @@ async function copy(text, doneKey) {
 els.report.addEventListener('click', (event) => {
   const id = event.target.closest('button')?.id;
   const r = state.report;
-  if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui)}`, 'copiedLink');
+  if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui, state.view)}`, 'copiedLink');
   else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
 });
 
@@ -1130,6 +1200,7 @@ applyStrings();
 const startLang = params.get('wiki');
 const startPage = params.get('page');
 state.minWords = parseMinWords(params.get('min')) ?? DEFAULT_MIN_WORDS;
+state.view = params.get('view') === 'full' ? 'full' : 'list';
 if (startLang && wikiCode(startLang) && startPage) {
   state.pinned = { lang: startLang, title: startPage };
   setTitle(startPage);

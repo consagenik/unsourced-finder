@@ -243,6 +243,20 @@
   .item-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font: 400 .97rem/1.6 "Source Serif 4", Georgia, serif; color: var(--ink); overflow-wrap: anywhere; }
   .item-d[open] .item-text { display: block; }
   .item-open { display: inline-block; margin: 0 0 1rem; font-size: .86rem; }
+  /* the report view switch: the hero's pills, left-aligned at the top of the column, one row at every width */
+  .seg-view { margin: 0 0 2rem; }
+  .seg-view label { white-space: nowrap; }
+  .seg-view + .g-head { margin-top: 0; }
+  /* full view: every paragraph as a block, tinted by its status; a hidden status keeps only its text */
+  .paras { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .para { padding: 1rem; border-left: 4px solid transparent; border-radius: 0 6px 6px 0; }
+  .p-sourced { background: var(--green-tint); border-left-color: var(--green); }
+  .p-listed { background: var(--accent-tint); border-left-color: var(--accent); }
+  .p-short { background: var(--bg); border-left-color: var(--faint); }
+  .hide-sourced .p-sourced, .hide-listed .p-listed, .hide-short .p-short { background: none; border-left-color: transparent; }
+  .para-meta { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: .78rem; color: var(--ink-2); }
+  .para-text { margin: .5rem 0 0; font: 400 .97rem/1.6 "Source Serif 4", Georgia, serif; color: var(--ink); overflow-wrap: anywhere; }
+  .para .item-open { margin: .5rem 0 0; }
   .more { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: .92rem; }
   .more > summary { cursor: pointer; font-weight: 600; }
   .more-note { color: var(--muted); margin: .5rem 0 0; }
@@ -263,6 +277,11 @@
   .s-listed, .c-listed::before { background: var(--accent); }
   .s-short, .c-short::before { background: var(--faint); }
   .c-cn::before { background: var(--band); }
+  /* full view: the three status rows are highlight toggles; an unpressed one has a hollow swatch */
+  .c-toggle { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
+  .c-toggle:hover .c-label { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+  .c-toggle[aria-pressed="false"]::before { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .c-hint { font-size: .8rem; color: var(--muted); margin: .5rem 0 0; }
   .addsup { font-size: .8rem; color: var(--muted); margin: 1rem 0 0; }
   .threshold { margin-top: 1.5rem; display: grid; gap: .5rem; font-size: .84rem; }
   .threshold label { font-weight: 600; }
@@ -318,7 +337,7 @@
     .figs > div { padding: .5rem 1rem 1rem; }
     .r-head, .out-msg { padding-inline: 1rem; }
     .r-head { padding-block: 1rem; }
-    .item-text { line-height: 1.5; }
+    .item-text, .para-text { line-height: 1.5; }
     .overview { columns: 1; }
     .maps button { grid-template-columns: 1fr; gap: .5rem; }
     .exbox > summary { padding-inline: 1rem; }
