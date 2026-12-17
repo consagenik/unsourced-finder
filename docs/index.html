@@ -372,7 +372,10 @@
     .wb-host { display: none; }
     .hint-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .hint-short { display: inline; white-space: nowrap; }
-    .go { padding: .5rem; }
+    /* the icon-only submit button is one orange square on the white card, the arrow in ink */
+    .go { padding: .5rem; background: var(--accent-title); }
+    .go:hover { background: var(--accent-text); }
+    .go b { background: none; }
     .go-long { display: none; }
     .go-short { display: inline; }
     .go > span:not(.go-long) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
