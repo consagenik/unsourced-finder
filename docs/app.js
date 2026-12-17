@@ -86,6 +86,8 @@ const STRINGS = {
     copyTalk: 'Скопіювати для сторінки обговорення',
     copiedLink: 'Посилання на звіт скопійовано.',
     copiedTalk: 'Список для сторінки обговорення скопійовано.',
+    copyParagraph: 'Скопіювати абзац',
+    copiedParagraph: 'Абзац скопійовано.',
     copyFailed: 'Скопіювати автоматично не вдалося. Текст виділено в полі нижче, скопіюйте його вручну.',
     copyFieldLabel: 'Текст для копіювання',
     copyGroup: 'Скопіювати',
@@ -202,6 +204,8 @@ const STRINGS = {
     copyTalk: 'Copy for a talk page',
     copiedLink: 'Link to the report copied.',
     copiedTalk: 'List for the talk page copied.',
+    copyParagraph: 'Copy paragraph',
+    copiedParagraph: 'Paragraph copied.',
     copyFailed: "Couldn't copy automatically. The text is selected in the box below, copy it by hand.",
     copyFieldLabel: 'Text to copy',
     copyGroup: 'Copy',
@@ -724,9 +728,16 @@ function renderReport() {
       h('span', { 'aria-hidden': 'true' }, t('copyGroup')),
       h('button', { type: 'button', id: 'copy-link', 'aria-label': t('copyLink') }, icon(LINK_ICON), t('copyLinkShort')),
       h('button', { type: 'button', id: 'copy-talk', 'aria-label': t('copyTalk') }, icon(TALK_ICON), t('copyTalkShort'))) : null,
-    lang ? h('div', { id: 'copy-fallback' }) : null);
+    // Every report has it: the copy paragraph button works for pasted text too.
+    h('div', { id: 'copy-fallback' }));
 
   const status = (p) => (p.sourced ? 'sourced' : p.words > n ? 'listed' : 'short');
+  // A paragraph's action row: the Wikipedia link (Wikipedia reports only), then the copy button.
+  const actions = (p) => h('div', { class: 'item-actions' },
+    lang ? h('a', {
+      class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt), target: '_blank', rel: 'noopener',
+    }, t('open')) : null,
+    h('button', { type: 'button', class: 'link', 'data-copy-paragraph': String(p.index) }, t('copyParagraph')));
   // A paragraph is one block, tinted by its status like the full view: three lines of its text,
   // the whole of it on a click.
   const item = (p, withSource) => {
@@ -738,9 +749,7 @@ function renderReport() {
         h('summary', { class: 'item-sum' },
           h('span', { class: 'item-meta' }, ...meta.map((m) => h('span', {}, m))),
           h('span', { class: 'item-text', lang }, p.text)),
-        lang ? h('a', {
-          class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt), target: '_blank', rel: 'noopener',
-        }, t('open')) : null));
+        actions(p)));
   };
   const sectionName = (section) => (section === null ? t('lead') : h('span', { lang }, section));
   const groupList = (groups, withSource, ids) => groups.flatMap((g, i) => [
@@ -770,9 +779,7 @@ function renderReport() {
     return h('li', { class: `para p-${status(p)}` },
       h('span', { class: 'para-meta' }, ...meta.map((m) => h('span', {}, m))),
       h('p', { class: 'para-text', lang }, p.text),
-      lang && !p.sourced ? h('a', {
-        class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt), target: '_blank', rel: 'noopener',
-      }, t('open')) : null);
+      lang && !p.sourced ? actions(p) : null);
   };
   const fullDoc = () => h('div', { class: ['doc', ...[...state.hidden].map((key) => `hide-${key}`)].join(' ') },
     viewSwitch,
@@ -1134,6 +1141,14 @@ els.report.addEventListener('click', (event) => {
   const r = state.report;
   if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui, state.view)}`, 'copiedLink');
   else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
+});
+
+// The copy button sits outside the summary, so a click on it leaves the paragraph as it is.
+els.report.addEventListener('click', (event) => {
+  const index = event.target.closest('[data-copy-paragraph]')?.dataset.copyParagraph;
+  if (!index) return;
+  const p = state.report.result.paragraphs.find((q) => q.index === Number(index));
+  copy(p.text, 'copiedParagraph');
 });
 
 // The figures fold only below the breakpoint where the report becomes one column; the reader's
