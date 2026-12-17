@@ -738,7 +738,9 @@ function renderReport() {
         h('summary', { class: 'item-sum' },
           h('span', { class: 'item-meta' }, ...meta.map((m) => h('span', {}, m))),
           h('span', { class: 'item-text', lang }, p.text)),
-        lang ? h('a', { class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt) }, t('open')) : null));
+        lang ? h('a', {
+          class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt), target: '_blank', rel: 'noopener',
+        }, t('open')) : null));
   };
   const sectionName = (section) => (section === null ? t('lead') : h('span', { lang }, section));
   const groupList = (groups, withSource, ids) => groups.flatMap((g, i) => [
@@ -768,7 +770,9 @@ function renderReport() {
     return h('li', { class: `para p-${status(p)}` },
       h('span', { class: 'para-meta' }, ...meta.map((m) => h('span', {}, m))),
       h('p', { class: 'para-text', lang }, p.text),
-      lang && !p.sourced ? h('a', { class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt) }, t('open')) : null);
+      lang && !p.sourced ? h('a', {
+        class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt), target: '_blank', rel: 'noopener',
+      }, t('open')) : null);
   };
   const fullDoc = () => h('div', { class: ['doc', ...[...state.hidden].map((key) => `hide-${key}`)].join(' ') },
     viewSwitch,
