@@ -726,13 +726,15 @@ function renderReport() {
       h('button', { type: 'button', id: 'copy-talk', 'aria-label': t('copyTalk') }, icon(TALK_ICON), t('copyTalkShort'))) : null,
     lang ? h('div', { id: 'copy-fallback' }) : null);
 
-  // A paragraph is one block: three lines of its text, the whole of it on a click.
+  const status = (p) => (p.sourced ? 'sourced' : p.words > n ? 'listed' : 'short');
+  // A paragraph is one block, tinted by its status like the full view: three lines of its text,
+  // the whole of it on a click.
   const item = (p, withSource) => {
     const meta = [t('paragraphOf', p.index, total), `${t('words')}: ${p.words}`];
     if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
     if (withSource) meta.push(p.sourced ? t('hasSource') : t('noSource'));
-    return h('li', { class: 'item' },
-      h('details', { class: 'item-d', name: 'paragraph' },
+    return h('li', {},
+      h('details', { class: `item-d para p-${status(p)}`, name: 'paragraph' },
         h('summary', { class: 'item-sum' },
           h('span', { class: 'item-meta' }, ...meta.map((m) => h('span', {}, m))),
           h('span', { class: 'item-text', lang }, p.text)),
@@ -743,7 +745,7 @@ function renderReport() {
     h('h3', { class: 'g-head', ...(ids ? { id: `group-${i + 1}`, tabindex: '-1' } : {}) },
       sectionName(g.section), h('span', { class: 'g-count' }, String(g.items.length))),
     ids && g.section === null ? h('p', { class: 'lead-note' }, t('leadNote')) : null,
-    h('ol', { class: 'flagged' }, ...g.items.map((p) => item(p, withSource))),
+    h('ol', { class: 'paras' }, ...g.items.map((p) => item(p, withSource))),
   ]);
   const collapsed = (summary, note, paragraphs, withSource) => h('details', { class: 'more' },
     h('summary', {}, summary),
@@ -759,7 +761,6 @@ function renderReport() {
       }), h('span', {}, t(key)))));
 
   // Full view: every paragraph as an open block, tinted by its status, which the meta line also names.
-  const status = (p) => (p.sourced ? 'sourced' : p.words > n ? 'listed' : 'short');
   const block = (p) => {
     const meta = [t('paragraphOf', p.index, total), `${t('words')}: ${p.words}`];
     if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
@@ -1135,6 +1136,8 @@ els.report.addEventListener('click', (event) => {
 // choice there survives a new threshold, and a wide screen always shows them.
 const narrow = matchMedia('(max-width: 860px)');
 els.report.addEventListener('toggle', (event) => {
+  // animateDetails() measures a closed height by closing and reopening in one task: that toggle changes nothing.
+  if (event.oldState === event.newState) return;
   if (event.target.matches?.('.figs') && narrow.matches) state.figuresOpen = event.target.open;
 }, true);
 narrow.addEventListener('change', () => {
@@ -1142,12 +1145,71 @@ narrow.addEventListener('change', () => {
   if (figs) figs.open = !narrow.matches || state.figuresOpen;
 });
 
-// One paragraph open at a time: the details share a name, so opening one closes the other. When
-// the closed one was above, the page shifts up; the opened paragraph is then brought back into view.
-els.report.addEventListener('toggle', (event) => {
-  const item = event.target;
-  if (item.matches?.('.item-d') && item.open && item.getBoundingClientRect().top < 0) item.scrollIntoView({ block: 'start' });
-}, true);
+// A reader's click on a collapsible block's summary (Enter and Space arrive as clicks) opens or
+// closes it with a height animation; the page's own open and close changes stay instant.
+const ANIMATED = '.exbox, .nav-c, .more, .item-d, .figs';
+// A details closing with an animation is still open until it ends: its running close animation.
+const closing = new WeakMap();
+
+// Animates a details' height from one value to another, clipped while it moves; then() runs at the
+// end, and the animation is dropped. A newer click cancels it and starts from the height on screen.
+function morphDetails(details, from, to, then) {
+  details.classList.add('is-morphing');
+  const animation = details.animate({ height: [`${from}px`, `${to}px`] }, { duration: 220, easing: 'ease-out', fill: 'forwards' });
+  animation.onfinish = () => {
+    then?.();
+    animation.cancel();
+  };
+  // Finish and cancel events come a frame late; a newer animation on the details keeps the class.
+  animation.oncancel = () => {
+    if (closing.get(details) === animation) closing.delete(details);
+    if (!details.getAnimations().length) details.classList.remove('is-morphing');
+  };
+  return animation;
+}
+
+const height = (el) => el.getBoundingClientRect().height;
+
+function animateDetails(details) {
+  const open = !details.open || closing.has(details);
+  // One paragraph open at a time: the details share a name, so opening one closes the other at once.
+  const other = open && details.name ? [...document.querySelectorAll(`details[name="${details.name}"][open]`)].find((d) => d !== details) : null;
+  const intoView = () => {
+    // When the closed paragraph was above, the page shifts up; the opened one is brought back into view.
+    if (open && details.matches('.item-d') && details.getBoundingClientRect().top < 0) details.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+  };
+  if (reducedMotion.matches) {
+    details.open = open;
+    intoView();
+    return;
+  }
+  const from = height(details);
+  const otherFrom = other ? height(other) : 0;
+  for (const el of [details, other]) for (const a of el?.getAnimations() ?? []) a.cancel();
+  closing.delete(details);
+  let to;
+  if (open) {
+    details.open = true;
+    to = height(details);
+  } else {
+    // The closed height, measured with no paint in between; the content stays visible while it shrinks.
+    details.open = false;
+    to = height(details);
+    details.open = true;
+  }
+  const animations = [morphDetails(details, from, to, open ? null : () => { details.open = false; })];
+  if (!open) closing.set(details, animations[0]);
+  if (other) animations.push(morphDetails(other, otherFrom, height(other)));
+  Promise.all(animations.map((a) => a.finished)).then(intoView, () => {});
+}
+
+document.addEventListener('click', (event) => {
+  const summary = event.target.closest('summary');
+  const details = summary?.parentElement;
+  if (!details?.matches(ANIMATED) || details.querySelector(':scope > summary') !== summary) return;
+  event.preventDefault();
+  animateDetails(details);
+});
 
 // Section overview links move focus to their group heading, so keyboard users land there too.
 els.report.addEventListener('click', (event) => {

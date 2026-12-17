@@ -101,7 +101,7 @@
   .tool { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   .tool:focus-within { border-color: var(--faint); }
   /* only while the mode switch animates the height: the wiki-language menu hangs out of the form */
-  .tool.is-morphing { overflow: clip; }
+  .tool.is-morphing, details.is-morphing { overflow: clip; }
   /* the field itself has no outline, so the card carries the focus ring */
   .tool:has(.field-row input:focus-visible, .paste textarea:focus-visible) { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
   .field-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1rem 1rem 1rem; }
@@ -240,12 +240,13 @@
   .g-count { font-size: .78rem; color: var(--muted); font-weight: 500; }
   .lead-note { margin: 0 0 .5rem; font-size: .84rem; color: var(--muted); }
   .none { margin: 0; color: var(--ink-2); }
-  .flagged { list-style: none; margin: 0; padding: 0; display: grid; }
-  .item { border-top: 1px solid var(--line-soft); }
-  .item-sum { display: block; list-style: none; cursor: pointer; padding: 1rem 1rem 1rem; margin: 0 -1rem; border-radius: 6px; }
+  .item-sum { display: block; list-style: none; cursor: pointer; padding: 1rem; border-radius: 0 6px 6px 0; }
   .item-sum::-webkit-details-marker { display: none; }
-  .item-sum:hover { background: var(--bg); }
-  .item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .78rem; color: var(--muted); margin-bottom: 0; }
+  /* hover: the block's own tint, a few percent darker */
+  .p-sourced > .item-sum:hover { background: color-mix(in srgb, var(--green-tint), var(--ink) 4%); }
+  .p-listed > .item-sum:hover { background: color-mix(in srgb, var(--accent-tint), var(--ink) 4%); }
+  .p-short > .item-sum:hover { background: color-mix(in srgb, var(--bg), var(--ink) 4%); }
+  .item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .78rem; color: var(--ink-2); margin-bottom: 0; }
   .item-meta::after { content: ""; width: .4rem; height: .4rem; margin: 0 .5rem 0 auto; align-self: center; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-25%) rotate(45deg); }
   .item-d[open] .item-meta::after { transform: translateY(25%) rotate(-135deg); }
   .item-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font: 400 .97rem/1.6 "Source Serif 4", Georgia, serif; color: var(--ink); overflow-wrap: anywhere; }
@@ -265,6 +266,9 @@
   .para-meta { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: .78rem; color: var(--ink-2); }
   .para-text { margin: .5rem 0 0; font: 400 .97rem/1.6 "Source Serif 4", Georgia, serif; color: var(--ink); overflow-wrap: anywhere; }
   .para .item-open { margin: .5rem 0 0; }
+  /* a list paragraph: the padding sits on its summary, the link inside the block */
+  .item-d.para { padding: 0; }
+  .item-d .item-open { margin: 0 1rem 1rem; }
   .more { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: .92rem; }
   .more > summary { cursor: pointer; font-weight: 600; }
   .more-note { color: var(--muted); margin: .5rem 0 0; }
