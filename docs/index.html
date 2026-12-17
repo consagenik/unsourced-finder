@@ -200,11 +200,11 @@
   @media (prefers-reduced-motion: reduce) { .skel i, .out-ready { animation: none; } }
 
   /* back to the top of the report: shown only while a ready report's top is above the viewport;
-     z-index under the dropdown menus (8) */
-  .to-top { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 7; width: 3rem; height: 3rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: var(--ink); box-shadow: 0 8px 24px var(--line); cursor: pointer; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s; }
+     z-index under the dropdown menus (8); a flat ring in the page colour keeps it apart from the green band */
+  .to-top { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 7; width: 3rem; height: 3rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: var(--accent-title); box-shadow: 0 0 0 2px var(--bg); cursor: pointer; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s; }
   .to-top.is-shown { opacity: 1; visibility: visible; pointer-events: auto; }
-  .to-top b { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 5px; background: var(--accent); color: var(--ink); font-weight: 700; }
-  .to-top:hover b { background: var(--accent-title); }
+  .to-top b { display: grid; place-items: center; color: var(--card); font-weight: 700; }
+  .to-top:hover { background: var(--accent-text); }
   @media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
 
   /* report: head */
@@ -376,10 +376,10 @@
     .wb-host { display: none; }
     .hint-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .hint-short { display: inline; white-space: nowrap; }
-    /* the icon-only submit button is one orange square on the white card, the arrow in ink */
+    /* the icon-only submit button is one orange square on the white card, the arrow in white */
     .go { padding: .5rem; background: var(--accent-title); }
     .go:hover { background: var(--accent-text); }
-    .go b { background: none; }
+    .go b { background: none; color: var(--card); }
     .go-long { display: none; }
     .go-short { display: inline; }
     .go > span:not(.go-long) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
