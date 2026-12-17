@@ -38,9 +38,7 @@
   h1, h2, h3, h4 { font-family: "Manrope", system-ui, sans-serif; margin: 0; line-height: 1.15; letter-spacing: -.02em; }
   a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--faint); }
   a:hover { text-decoration-color: var(--accent); }
-  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-  /* text fields take the brighter orange; buttons, links and cards keep the darker one */
-  .other-code input:focus-visible, .stepper input:focus-visible, #copy-fallback textarea:focus-visible { outline-color: var(--accent-title); }
+  :focus-visible { outline: 2px solid var(--accent-title); outline-offset: 2px; }
   button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
   button:disabled { cursor: progress; opacity: .6; }
   .sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -74,7 +72,7 @@
   .menu label:hover { background: var(--bg); }
   .menu label:has(input:checked) { font-weight: 600; background: var(--bg); }
   .menu input[type="radio"] { position: absolute; opacity: 0; margin: 0; }
-  .menu label:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+  .menu label:has(input:focus-visible) { outline: 2px solid var(--accent-title); outline-offset: -2px; }
   .menu small { margin-left: auto; color: var(--muted); font-size: .78rem; }
   .wiki-pick .menu { left: 0; right: auto; width: 15rem; }
   .wiki-pick > summary { width: 2.5rem; height: 2.5rem; justify-content: center; background: var(--bg); color: var(--muted); }
@@ -99,7 +97,7 @@
   .seg-top label { cursor: pointer; font-size: .92rem; color: var(--ink-2); padding: .5rem 1rem; border-radius: 6px; }
   .seg-top label:has(input:checked) { color: var(--ink); font-weight: 600; background: var(--card); box-shadow: 0 1px 2px var(--line); }
   .seg-top input { position: absolute; opacity: 0; margin: 0; }
-  .seg-top label:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .seg-top label:has(input:focus-visible) { outline: 2px solid var(--accent-title); outline-offset: 2px; }
   .tool { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   .tool:focus-within { border-color: var(--faint); }
   /* only while the mode switch animates the height: the wiki-language menu hangs out of the form */
@@ -120,7 +118,7 @@
   .hint-short, .go-short { display: none; }
   .file-ic .ic { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 8px; background: var(--bg); color: var(--ink); cursor: pointer; flex: none; }
   .file-ic .ic:hover { background: var(--accent-tint); }
-  .file-ic .ic:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .file-ic .ic:has(input:focus-visible) { outline: 2px solid var(--accent-title); outline-offset: 2px; }
   .file-ic svg { width: 1rem; height: 1rem; }
   /* the wiki line: where the title will be looked up; the globe opens the language picker */
   .wb { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; }
@@ -214,7 +212,8 @@
   .r-head > div:first-child { min-width: 0; }
   .r-head h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
   .r-head h2 a { text-decoration: none; }
-  .r-head h2:focus-visible { outline-offset: 4px; }
+  /* headings the script focuses for screen readers: focus moves there without a ring */
+  #report-heading:focus-visible, .g-head[tabindex="-1"]:focus-visible { outline: none; }
   .meta { margin: .5rem 0 0; color: var(--muted); font-size: .86rem; }
   .seg-copy { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: .88rem; }
   .seg-copy span { padding: .5rem 1rem; background: var(--bg); color: var(--muted); border-right: 1px solid var(--line); }
@@ -280,7 +279,7 @@
   .item-d.p-listed:hover, .item-d.p-listed[open] { background: color-mix(in srgb, var(--accent-tint), var(--ink) 4%); }
   .item-d.p-short:hover, .item-d.p-short[open] { background: color-mix(in srgb, var(--bg), var(--ink) 4%); }
   .item-sum:focus-visible { outline: none; }
-  .item-d:has(> summary:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .item-d:has(> summary:focus-visible) { outline: 2px solid var(--accent-title); outline-offset: 2px; }
   .more { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: .92rem; }
   .more > summary { cursor: pointer; font-weight: 600; }
   .more-note { color: var(--muted); margin: .5rem 0 0; }
