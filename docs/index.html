@@ -39,6 +39,8 @@
   a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--faint); }
   a:hover { text-decoration-color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  /* text fields take the brighter orange; buttons, links and cards keep the darker one */
+  .other-code input:focus-visible, .stepper input:focus-visible, #copy-fallback textarea:focus-visible { outline-color: var(--accent-title); }
   button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
   button:disabled { cursor: progress; opacity: .6; }
   .sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -103,7 +105,7 @@
   /* only while the mode switch animates the height: the wiki-language menu hangs out of the form */
   .tool.is-morphing, details.is-morphing { overflow: clip; }
   /* the field itself has no outline, so the card carries the focus ring */
-  .tool:has(.field-row input:focus-visible, .paste textarea:focus-visible) { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
+  .tool:has(.field-row input:focus-visible, .paste textarea:focus-visible) { border-color: var(--accent-title); box-shadow: 0 0 0 1px var(--accent-title); }
   .field-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1rem 1rem 1rem; }
   .field-row input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 1.1rem; padding: .5rem 0; }
   .field-row input:focus, .paste textarea:focus { outline: none; }
