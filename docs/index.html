@@ -249,7 +249,10 @@
   .item-d[open] .item-text { display: block; }
   .item-open { font-size: .86rem; }
   /* a paragraph's action row: the Wikipedia link, then the copy button */
-  .item-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1rem; margin: .5rem 0 0; }
+  .item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: .5rem 0 0; }
+  /* the icon sits before the underlined text and is not underlined itself */
+  .item-actions > a, .item-actions > button { display: inline-flex; align-items: center; gap: .5rem; }
+  .item-actions svg { width: 1rem; height: 1rem; flex: none; }
   /* the report view switch: the hero's pills, left-aligned at the top of the column, one row at every width */
   .seg-view { margin: 0 0 2rem; }
   .seg-view label { white-space: nowrap; }
@@ -265,7 +268,10 @@
   .para-text { margin: .5rem 0 0; font: 400 .97rem/1.6 "Source Serif 4", Georgia, serif; color: var(--ink); overflow-wrap: anywhere; }
   /* a list paragraph: the padding sits on its summary, the link inside the block */
   .item-d.para { padding: 0; }
-  .item-d .item-actions { margin: 0 1rem 1rem; }
+  /* an open card: .5rem from the text to the action row, the card's 1rem under it (padding: a bottom
+     margin would collapse through the details and end up outside the card) */
+  .item-d[open] > .item-sum { padding-bottom: .5rem; }
+  .item-d .item-actions { margin: 0; padding: 0 1rem 1rem; }
   /* a list card reads as one piece: the hover shade covers the whole card, and stays while it is open;
      the focus ring goes around the card, not the summary */
   .item-d.p-sourced:hover, .item-d.p-sourced[open] { background: color-mix(in srgb, var(--green-tint), var(--ink) 4%); }

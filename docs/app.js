@@ -696,6 +696,8 @@ function setTitle(value) {
 }
 
 const LINK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const OPEN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>';
 const TALK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
 function icon(markup) {
   const template = document.createElement('template');
@@ -736,8 +738,8 @@ function renderReport() {
   const actions = (p) => h('div', { class: 'item-actions' },
     lang ? h('a', {
       class: 'item-open', href: paragraphUrl(lang, title, p.section, p.excerpt), target: '_blank', rel: 'noopener',
-    }, t('open')) : null,
-    h('button', { type: 'button', class: 'link', 'data-copy-paragraph': String(p.index) }, t('copyParagraph')));
+    }, icon(OPEN_ICON), t('open')) : null,
+    h('button', { type: 'button', class: 'link', 'data-copy-paragraph': String(p.index) }, icon(COPY_ICON), t('copyParagraph')));
   // A paragraph is one block, tinted by its status like the full view: three lines of its text,
   // the whole of it on a click.
   const item = (p, withSource) => {
