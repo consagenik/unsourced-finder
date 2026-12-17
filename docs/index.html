@@ -199,6 +199,14 @@
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
   @media (prefers-reduced-motion: reduce) { .skel i, .out-ready { animation: none; } }
 
+  /* back to the top of the report: shown only while a ready report's top is above the viewport;
+     z-index under the dropdown menus (8) */
+  .to-top { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 7; width: 3rem; height: 3rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: var(--ink); box-shadow: 0 8px 24px var(--line); cursor: pointer; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s; }
+  .to-top.is-shown { opacity: 1; visibility: visible; pointer-events: auto; }
+  .to-top b { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 5px; background: var(--accent); color: var(--ink); font-weight: 700; }
+  .to-top:hover b { background: var(--accent-title); }
+  @media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
+
   /* report: head */
   .r-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap; padding: 1.5rem 2rem; border-bottom: 1px solid var(--line-soft); }
   .r-head > div:first-child { min-width: 0; }
@@ -327,6 +335,7 @@
     .hv-a { padding: 3rem 1rem 2rem; }
     .top { padding-inline: 1rem; }
     #output-area .frame { padding: 0 1rem 3rem; }
+    .to-top { right: 1rem; bottom: 1rem; }
     .r-body, .hw-who, .ft-c .frame { grid-template-columns: 1fr; }
     .doc { border-right: 0; padding: 1.5rem 1rem; }
     /* the figures come first, folded, with the key figure in their summary */
@@ -487,6 +496,7 @@
       <div class="out-msg" id="problem"></div>
       <section class="out-ready" id="report" aria-labelledby="report-heading" aria-busy="false"></section>
     </div>
+    <button type="button" class="to-top" id="to-top" data-i18n-label="toTop"><b aria-hidden="true">↑</b></button>
   </div>
 </main>
 

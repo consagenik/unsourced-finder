@@ -118,6 +118,7 @@ const STRINGS = {
     markersHeading: (n) => `Абзаци з позначкою «потрібне джерело» (${n})`,
     open: 'Відкрити у Вікіпедії',
     none: (n) => `Абзаців понад ${n} слів без джерел немає.`,
+    toTop: 'До початку звіту',
     viewLegend: 'Вигляд звіту',
     viewList: 'Список',
     viewFull: 'Усі абзаци',
@@ -233,6 +234,7 @@ const STRINGS = {
     markersHeading: (n) => `Paragraphs with citation needed tags (${n})`,
     open: 'Open in Wikipedia',
     none: (n) => `No paragraph over ${n} words is missing a citation.`,
+    toTop: 'Back to the top of the report',
     viewLegend: 'Report view',
     viewList: 'List',
     viewFull: 'All paragraphs',
@@ -275,6 +277,7 @@ const els = {
   report: $('report'),
   examplesBand: $('examples-band'),
   exampleMaps: $('example-maps'),
+  toTop: $('to-top'),
 };
 const buttons = [...document.querySelectorAll('form button[type="submit"]'), els.random];
 const radios = [...document.querySelectorAll('input[name="mode"]')];
@@ -541,7 +544,23 @@ function renderOutput() {
     state.foldedExamples = true;
     els.examplesBand.open = false;
   }
+  renderToTop();
 }
+
+// The back-to-top button shows while a ready report's head is above the viewport. The head is
+// static markup, so one observer covers the whole visit; renderOutput() re-checks on each state change.
+let headAbove = false;
+function renderToTop() {
+  els.toTop.classList.toggle('is-shown', els.output.dataset.state === 'ready' && headAbove);
+}
+new IntersectionObserver(([entry]) => {
+  headAbove = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+  renderToTop();
+}).observe(els.output.querySelector('.out-head'));
+els.toTop.addEventListener('click', () => {
+  $('report-heading').focus({ preventScroll: true });
+  els.output.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+});
 
 // One row per example article: its figures and one square per paragraph.
 function renderExamples() {
@@ -592,6 +611,7 @@ function applyStrings() {
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
   for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+  els.toTop.title = t('toTop');
   els.uiCode.textContent = state.ui;
   for (const radio of document.getElementsByName('ui')) radio.checked = radio.value === state.ui;
   renderWikiLine();
