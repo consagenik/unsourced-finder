@@ -59,4 +59,4 @@ Quote a `--wiki` title that has spaces: `--wiki en "New York City"`. The report 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The Manrope and Source Serif 4 fonts in `docs/fonts/` are under the SIL Open Font License 1.1; the licence texts sit next to the fonts.
+MIT, see [LICENSE](LICENSE). The Manrope font in `docs/fonts/` is under the SIL Open Font License 1.1; the licence text sits next to the font.
