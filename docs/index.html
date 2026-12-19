@@ -154,6 +154,8 @@
   #output-area .frame { padding: 0 2rem 4rem; }
   .out { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: clip; scroll-margin-top: 1rem; }
   .out-head { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 1rem; border-bottom: 1px solid var(--line-soft); font-size: .84rem; color: var(--muted); }
+  #status-view { text-align: right; }
+  #status-view a { color: inherit; }
   .out[data-state="empty"] { display: none; }
   .out:not([data-state="loading"]) .skel, .out:not([data-state="ready"]) .out-ready, .out:not([data-state="error"]) .out-msg { display: none; }
   .out-msg { padding: 2rem 2rem 2rem; }
@@ -189,7 +191,7 @@
   .skel i { display: block; height: .8rem; border-radius: 4px; margin-bottom: 1rem; background: linear-gradient(90deg, var(--line-soft) 0, var(--bg) 40%, var(--line-soft) 80%) 0 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }
   .skel i.h { height: 1.6rem; width: 22rem; max-width: 100%; margin-bottom: .5rem; }
   .skel i.sm { height: .6rem; margin-bottom: .5rem; }
-  .skel .w9 { width: 9rem; } .skel .w15 { width: 15rem; max-width: 100%; margin-bottom: 0; } .skel .w40 { width: 40%; margin: 0; }
+  .skel .w9 { width: 9rem; } .skel .w40 { width: 40%; margin: 0; }
   .skel .w55 { width: 55%; } .skel .w60 { width: 60%; } .skel .w70 { width: 70%; } .skel .w80 { width: 80%; }
   .sk-title { flex: 1; min-width: 0; }
   .sk-box { border: 1px solid var(--line); border-radius: 8px; display: flex; }
@@ -231,12 +233,12 @@
   .r-head h2 a { text-decoration: none; }
   /* headings the script focuses for screen readers: focus moves there without a ring */
   #report-heading:focus-visible, .g-head[tabindex="-1"]:focus-visible { outline: none; }
-  .meta { margin: .5rem 0 0; color: var(--muted); font-size: .86rem; }
   .seg-copy { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: .88rem; }
   .seg-copy span { padding: .5rem 1rem; background: var(--bg); color: var(--muted); border-right: 1px solid var(--line); }
   .seg-copy button { display: inline-flex; gap: .5rem; align-items: center; border: 0; background: var(--card); padding: .5rem 1rem; cursor: pointer; text-align: left; }
   .seg-copy button + button { border-left: 1px solid var(--line); }
   .seg-copy button:hover { background: var(--accent-tint); }
+  .seg-copy button.is-done { background: var(--green-tint); color: var(--ink); }
   .seg-copy button:focus-visible { outline-offset: -2px; }
   .seg-copy svg { width: 1.05rem; height: 1.05rem; flex: none; }
   #copy-fallback:empty { display: none; }
@@ -532,10 +534,10 @@
       </div>
     </details>
     <div class="out" id="output" data-state="empty">
-      <div class="out-head" aria-hidden="true"><span data-i18n="reportLabel"></span><span id="status-view"></span></div>
+      <div class="out-head"><span data-i18n="reportLabel" aria-hidden="true"></span><span id="status-view" aria-hidden="true"></span></div>
       <div class="skel" aria-hidden="true">
         <div class="r-head">
-          <div class="sk-title"><i class="h"></i><i class="w15 sm"></i></div>
+          <div class="sk-title"><i class="h"></i></div>
           <div class="sk-box sk-seg"><span><i></i></span><span><i></i></span><span><i></i></span></div>
         </div>
         <div class="r-body">

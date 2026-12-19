@@ -79,7 +79,6 @@ const STRINGS = {
     emptyText: 'У вставленому тексті немає жодного абзацу, тож рахувати нічого.',
     notWiki: 'Це посилання не веде на статтю Вікіпедії. Текст з іншого сайту можна вставити в режимі «Власний текст».',
     pastedTitle: 'Вставлений текст',
-    checked: (date) => `Перевірено ${date}`,
     revision: 'версія',
     tabTitle: (title, pct) => `${title}: ${pct}% · ${STRINGS.uk.pageTitle}`,
     copyLink: 'Скопіювати посилання',
@@ -203,7 +202,6 @@ const STRINGS = {
     emptyText: 'The pasted text has no paragraphs, so there is nothing to count.',
     notWiki: 'This link does not lead to a Wikipedia article. To check text from another site, paste it in "Your own text" mode.',
     pastedTitle: 'Pasted text',
-    checked: (date) => `Checked ${date}`,
     revision: 'revision',
     tabTitle: (title, pct) => `${title}: ${pct}% · ${STRINGS.en.pageTitle}`,
     copyLink: 'Copy link',
@@ -555,6 +553,17 @@ function renderOutput() {
   else if (state.report) panel = 'ready';
   else if (m?.error || NOTICES.has(m?.key)) panel = 'error';
   els.output.dataset.state = panel;
+  // The head's right side: a ready Wikipedia report's date and revision, the status text otherwise,
+  // hidden from screen readers then because the live region announces it.
+  const r = state.report;
+  if (panel === 'ready' && r.lang) {
+    els.statusView.replaceChildren(`${r.checkedAt.toLocaleDateString(state.ui, { dateStyle: 'long' })} · `,
+      h('a', { href: `https://${host(r.lang)}/w/index.php?oldid=${r.revid}`, 'aria-label': `${t('revision')} ${r.revid}` }, `v${r.revid}`));
+    els.statusView.removeAttribute('aria-hidden');
+  } else {
+    els.statusView.textContent = m && !(m.error || NOTICES.has(m.key)) ? messageText(m) : '';
+    els.statusView.setAttribute('aria-hidden', 'true');
+  }
   // The examples stay above the output, folded once the first report is on its way.
   if (panel !== 'empty' && !state.foldedExamples) {
     state.foldedExamples = true;
@@ -638,15 +647,16 @@ function applyStrings() {
   renderReport();
 }
 
-// The message goes to the hidden live region; the panel shows it in its head, or in its body
-// for an error or a notice, with the search suggestions as buttons.
+const messageText = (m) => (m ? `${m.error ? `${t('errorPrefix')} ` : ''}${t(m.key, ...m.args)}` : '');
+
+// The message goes to the hidden live region; the panel shows it in its head (renderOutput), or in
+// its body for an error or a notice, with the search suggestions as buttons.
 function renderMessage() {
   const m = state.message;
-  const text = m ? `${m.error ? `${t('errorPrefix')} ` : ''}${t(m.key, ...m.args)}` : '';
+  const text = messageText(m);
   const titles = m?.suggestions?.titles ?? [];
   els.status.textContent = titles.length ? `${text} ${t('maybe')} ${titles.join(', ')}` : text;
   const problem = m?.error || NOTICES.has(m?.key);
-  els.statusView.textContent = problem ? '' : text;
   els.problem.classList.toggle('error', Boolean(m?.error));
   els.problem.replaceChildren(...(problem ? [
     h('p', {}, text),
@@ -725,7 +735,7 @@ function renderReport() {
     els.report.replaceChildren();
     return;
   }
-  const { lang, title, revid, result } = report;
+  const { lang, title, result } = report;
   document.title = t('tabTitle', lang ? title : t('pastedTitle'), result.sourcedPercent);
   const n = result.minWords;
   const total = result.totalParagraphs;
@@ -735,10 +745,7 @@ function renderReport() {
   const head = h('div', { class: 'r-head' },
     h('div', {},
       h('h2', { id: 'report-heading', tabindex: '-1' },
-        lang ? h('a', { href: articleUrl(lang, title), lang }, title) : t('pastedTitle')),
-      lang ? h('p', { class: 'meta' },
-        `${t('checked', report.checkedAt.toLocaleDateString(state.ui, { dateStyle: 'long' }))} · ${t('revision')} `,
-        h('a', { href: `https://${host(lang)}/w/index.php?oldid=${revid}` }, String(revid))) : null),
+        lang ? h('a', { href: articleUrl(lang, title), lang }, title) : t('pastedTitle'))),
     lang ? h('div', { class: 'seg-copy', role: 'group', 'aria-label': t('copyGroup') },
       h('span', { 'aria-hidden': 'true' }, t('copyGroup')),
       h('button', { type: 'button', id: 'copy-link', 'aria-label': t('copyLink') }, icon(LINK_ICON), t('copyLinkShort')),
@@ -1184,9 +1191,8 @@ els.report.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   const id = button?.id;
   const r = state.report;
-  if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui, state.view)}`, 'copiedLink');
-  else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
-  else if (id === 'copy-report') copy(talkPageText(state.report), 'copiedTalk', button);
+  if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui, state.view)}`, 'copiedLink', button);
+  else if (id === 'copy-talk' || id === 'copy-report') copy(talkPageText(state.report), 'copiedTalk', button);
   else if (id === 'another') {
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
     (r.lang ? els.page : els.text).focus({ preventScroll: true });
@@ -1206,10 +1212,10 @@ els.report.addEventListener('click', (event) => {
 
 // The copy button sits outside the summary, so a click on it leaves the paragraph as it is.
 els.report.addEventListener('click', (event) => {
-  const index = event.target.closest('[data-copy-paragraph]')?.dataset.copyParagraph;
-  if (!index) return;
-  const p = state.report.result.paragraphs.find((q) => q.index === Number(index));
-  copy(p.text, 'copiedParagraph');
+  const button = event.target.closest('[data-copy-paragraph]');
+  if (!button) return;
+  const p = state.report.result.paragraphs.find((q) => q.index === Number(button.dataset.copyParagraph));
+  copy(p.text, 'copiedParagraph', button);
 });
 
 // The figures fold only below the breakpoint where the report becomes one column; the reader's
