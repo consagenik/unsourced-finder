@@ -225,7 +225,7 @@
   @media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
 
   /* report: head */
-  .r-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap; padding: 1.5rem 2rem; border-bottom: 1px solid var(--line-soft); }
+  .r-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap; padding: 1.5rem 2rem; }
   .r-head > div:first-child { min-width: 0; }
   .r-head h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
   .r-head h2 a { text-decoration: none; }
@@ -244,7 +244,7 @@
   #copy-fallback textarea { width: 100%; min-height: 7rem; border: 1px solid var(--line); border-radius: 8px; padding: .5rem 1rem; font-size: .84rem; }
 
   /* report: paragraph map and closing row */
-  .r-map { padding: 1.5rem 2rem; border-bottom: 1px solid var(--line-soft); }
+  .r-map { padding: 0 2rem 1.5rem; border-bottom: 1px solid var(--line-soft); }
   .r-map-m { display: flex; flex-wrap: wrap; gap: 3px; }
   .r-map-m > * { width: .75rem; height: .75rem; border-radius: 2px; }
   .r-map-m a:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -387,6 +387,13 @@
     .doc { border-right: 0; padding: 1.5rem 1rem; }
     /* the figures come first, folded, with the key figure in their summary */
     .side { order: -1; padding: 1.5rem 1rem 0; }
+    /* the ready report as one column: title, map, figures, then the list (the skeleton keeps its grid) */
+    .out-ready { display: flex; flex-direction: column; }
+    .out-ready > .r-body { display: contents; }
+    .out-ready > .r-head { order: 1; }
+    .out-ready > .r-map { order: 2; padding-top: .5rem; padding-bottom: 0; border-bottom: 0; }
+    .out-ready .side { order: 3; padding: 1rem 1rem 1.5rem; border-bottom: 1px solid var(--line-soft); }
+    .out-ready .doc { order: 4; }
     .stick { position: static; }
     .figs > summary { display: flex; align-items: center; gap: .5rem; list-style: none; padding: 0; cursor: pointer; }
     .figs > summary::-webkit-details-marker { display: none; }
