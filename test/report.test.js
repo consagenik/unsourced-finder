@@ -22,19 +22,26 @@ test('groupBySection keeps article order and splits repeated sections', () => {
   assert.deepEqual(groupBySection([]), []);
 });
 
+// The quoted text comes from paragraphs, in full: the lead is longer than the 120-character excerpt.
+const LEAD = 'Вступний абзац про місто, його назву, розташування на обох берегах Дніпра й роль столиці, достатньо довгий, щоб перевищити сто двадцять символів уривка.';
 const result = {
   minWords: 40,
   flagged: [
     { index: 1, section: null, words: 45, excerpt: 'Вступний абзац…' },
     { index: 7, section: 'Історія', words: 62, excerpt: 'Перші згадки' },
   ],
+  paragraphs: [
+    { index: 1, text: LEAD },
+    { index: 2, text: 'Абзац з джерелом.' },
+    { index: 7, text: 'Перші згадки про місто.' },
+  ],
 };
 
 test('talk-page text is Ukrainian on uk.wikipedia', () => {
   assert.equal(talkPageText({ lang: 'uk', title: 'Київ', revid: 123, result }), [
     'Абзаци без джерел понад 40 сл. у статті [[Київ]], версія [[Special:PermanentLink/123|123]]. Знайдено за допомогою [https://github.com/consagenik/unsourced-finder unsourced-finder].',
-    '* [[Київ|вступ]]: «<nowiki>Вступний абзац…</nowiki>» (слів: 45)',
-    '* [[Київ#Історія|Історія]]: «<nowiki>Перші згадки</nowiki>» (слів: 62)',
+    `* [[Київ|вступ]]: «<nowiki>${LEAD}</nowiki>» (слів: 45)`,
+    '* [[Київ#Історія|Історія]]: «<nowiki>Перші згадки про місто.</nowiki>» (слів: 62)',
   ].join('\n'));
 });
 
@@ -42,8 +49,8 @@ test('talk-page text is English on every other wiki', () => {
   for (const lang of ['en', 'de']) {
     assert.equal(talkPageText({ lang, title: 'Kyiv', revid: 9, result: { ...result, minWords: 60 } }), [
       'Paragraphs without citations over 60 words in [[Kyiv]], revision [[Special:PermanentLink/9|9]]. Found with [https://github.com/consagenik/unsourced-finder unsourced-finder].',
-      '* [[Kyiv|lead]]: "<nowiki>Вступний абзац…</nowiki>" (45 words)',
-      '* [[Kyiv#Історія|Історія]]: "<nowiki>Перші згадки</nowiki>" (62 words)',
+      `* [[Kyiv|lead]]: "<nowiki>${LEAD}</nowiki>" (45 words)`,
+      '* [[Kyiv#Історія|Історія]]: "<nowiki>Перші згадки про місто.</nowiki>" (62 words)',
     ].join('\n'), lang);
   }
 });
@@ -91,9 +98,9 @@ test('pickUi: parameter, then stored choice, then browser languages', () => {
 
 test('talk-page excerpts are wrapped in nowiki', () => {
   const excerpt = 'Signed ~~~~ with [[link]] and {{cn}} <b>';
-  const text = talkPageText({ lang: 'en', title: 'Kyiv', revid: 9, result: { minWords: 40, flagged: [{ index: 3, section: 'History', words: 50, excerpt }] } });
+  const text = talkPageText({ lang: 'en', title: 'Kyiv', revid: 9, result: { minWords: 40, flagged: [{ index: 3, section: 'History', words: 50, excerpt }], paragraphs: [{ index: 3, text: excerpt }] } });
   assert.equal(text.split('\n')[1], `* [[Kyiv#History|History]]: "<nowiki>${excerpt}</nowiki>" (50 words)`);
-  const uk = talkPageText({ lang: 'uk', title: 'Київ', revid: 9, result: { minWords: 40, flagged: [{ index: 3, section: null, words: 50, excerpt }] } });
+  const uk = talkPageText({ lang: 'uk', title: 'Київ', revid: 9, result: { minWords: 40, flagged: [{ index: 3, section: null, words: 50, excerpt }], paragraphs: [{ index: 3, text: excerpt }] } });
   assert.equal(uk.split('\n')[1], `* [[Київ|вступ]]: «<nowiki>${excerpt}</nowiki>» (слів: 50)`);
 });
 

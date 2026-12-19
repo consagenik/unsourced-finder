@@ -98,23 +98,25 @@ const TALK = {
   uk: {
     header: (title, revid, n) => `Абзаци без джерел понад ${n} сл. у статті [[${title}]], версія [[Special:PermanentLink/${revid}|${revid}]]. Знайдено за допомогою [${REPO} unsourced-finder].`,
     lead: 'вступ',
-    item: (excerpt, words) => `«<nowiki>${excerpt}</nowiki>» (слів: ${words})`,
+    item: (text, words) => `«<nowiki>${text}</nowiki>» (слів: ${words})`,
   },
   en: {
     header: (title, revid, n) => `Paragraphs without citations over ${n} words in [[${title}]], revision [[Special:PermanentLink/${revid}|${revid}]]. Found with [${REPO} unsourced-finder].`,
     lead: 'lead',
-    item: (excerpt, words) => `"<nowiki>${excerpt}</nowiki>" (${words} words)`,
+    item: (text, words) => `"<nowiki>${text}</nowiki>" (${words} words)`,
   },
 };
 
-// Wikitext for a talk page: Ukrainian on uk.wikipedia, English on every other wiki.
+// Wikitext for a talk page: Ukrainian on uk.wikipedia, English on every other wiki. Each listed
+// paragraph is quoted in full, from result.paragraphs.
 export function talkPageText({ lang, title, revid, result }) {
   const s = TALK[lang === 'uk' ? 'uk' : 'en'];
+  const texts = new Map(result.paragraphs.map((p) => [p.index, p.text]));
   return [
     s.header(title, revid, result.minWords),
     ...result.flagged.map((f) => {
       const link = f.section === null ? `[[${title}|${s.lead}]]` : `[[${title}#${f.section}|${f.section}]]`;
-      return `* ${link}: ${s.item(f.excerpt, f.words)}`;
+      return `* ${link}: ${s.item(texts.get(f.index), f.words)}`;
     }),
   ].join('\n');
 }
