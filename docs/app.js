@@ -125,6 +125,13 @@ const STRINGS = {
     viewList: 'Список',
     viewFull: 'Усі абзаци',
     highlightHint: 'Натисніть рядок, щоб сховати або показати його підсвітку.',
+    mapNote: 'Один квадрат на абзац, у порядку статті. Натисніть на помаранчевий, щоб перейти до нього.',
+    endTitle: (n) => `Кінець списку: ${n} до перевірки`,
+    endNote: 'Звіт можна вставити на сторінку обговорення статті у Вікіпедії, щоб інші редактори бачили, що перевірити.',
+    copyReport: 'Скопіювати звіт',
+    copied: 'Скопійовано',
+    endAnother: 'Перевірити іншу статтю',
+    endAnotherText: 'Перевірити інший текст',
   },
   en: {
     pageTitle: 'Paragraphs without citations in Wikipedia articles',
@@ -243,6 +250,13 @@ const STRINGS = {
     viewList: 'List',
     viewFull: 'All paragraphs',
     highlightHint: 'Click a row to hide or show its highlight.',
+    mapNote: 'One square per paragraph, in article order. Click an orange one to jump to it.',
+    endTitle: (n) => `End of the list: ${n} to check`,
+    endNote: "You can paste the report on the article's talk page on Wikipedia, so other editors see what to check.",
+    copyReport: 'Copy report',
+    copied: 'Copied',
+    endAnother: 'Check another article',
+    endAnotherText: 'Check another text',
   },
 };
 
@@ -699,6 +713,7 @@ const LINK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const OPEN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>';
 const TALK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function icon(markup) {
   const template = document.createElement('template');
   template.innerHTML = markup;
@@ -742,12 +757,13 @@ function renderReport() {
     h('button', { type: 'button', class: 'link', 'data-copy-paragraph': String(p.index) }, icon(COPY_ICON), t('copyParagraph')));
   // A paragraph is one block, tinted by its status like the full view: three lines of its text,
   // the whole of it on a click.
-  const item = (p, withSource) => {
+  // Only the main list's cards carry the map's target ids; the folded groups repeat some paragraphs.
+  const item = (p, withSource, id) => {
     const meta = [t('paragraphOf', p.index, total), `${t('words')}: ${p.words}`];
     if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
     if (withSource) meta.push(p.sourced ? t('hasSource') : t('noSource'));
     return h('li', {},
-      h('details', { class: `item-d para p-${status(p)}`, name: 'paragraph' },
+      h('details', { class: `item-d para p-${status(p)}`, name: 'paragraph', id: id ? `p-${p.index}` : null },
         h('summary', { class: 'item-sum' },
           h('span', { class: 'item-meta' }, ...meta.map((m) => h('span', {}, m))),
           h('span', { class: 'item-text', lang }, p.text)),
@@ -758,7 +774,7 @@ function renderReport() {
     h('h3', { class: 'g-head', ...(ids ? { id: `group-${i + 1}`, tabindex: '-1' } : {}) },
       sectionName(g.section), h('span', { class: 'g-count' }, String(g.items.length))),
     ids && g.section === null ? h('p', { class: 'lead-note' }, t('leadNote')) : null,
-    h('ol', { class: 'paras' }, ...g.items.map((p) => item(p, withSource))),
+    h('ol', { class: 'paras' }, ...g.items.map((p) => item(p, withSource, ids))),
   ]);
   const collapsed = (summary, note, paragraphs, withSource) => h('details', { class: 'more' },
     h('summary', {}, summary),
@@ -778,7 +794,7 @@ function renderReport() {
     const meta = [t('paragraphOf', p.index, total), `${t('words')}: ${p.words}`];
     if (p.citationNeeded > 0) meta.push(`${t('itemMarkers')}: ${p.citationNeeded}`);
     meta.push(p.sourced ? t('hasSource') : t('noSource'));
-    return h('li', { class: `para p-${status(p)}` },
+    return h('li', { class: `para p-${status(p)}`, id: status(p) === 'listed' ? `p-${p.index}` : null },
       h('span', { class: 'para-meta' }, ...meta.map((m) => h('span', {}, m))),
       h('p', { class: 'para-text', lang }, p.text),
       lang && !p.sourced ? actions(p) : null);
@@ -803,7 +819,22 @@ function renderReport() {
           h('span', { class: 'ov-n' }, String(g.items.length))))))) : h('p', { class: 'none' }, t('none', n)),
     ...groupList(groups, false, true),
     short.length ? collapsed(t('shortHeading', short.length), t('threshold', n), short, false) : null,
-    marked.length ? collapsed(t('markersHeading', marked.length), null, marked, true) : null);
+    marked.length ? collapsed(t('markersHeading', marked.length), null, marked, true) : null,
+    listed.length ? h('div', { class: 'r-end' },
+      h('p', { class: 'r-end-t' }, t('endTitle', listed.length)),
+      lang ? h('p', { class: 'r-end-n' }, t('endNote')) : null,
+      h('div', { class: 'r-end-a' },
+        lang ? h('button', { type: 'button', id: 'copy-report', class: 'r-end-copy' }, icon(TALK_ICON), t('copyReport')) : null,
+        h('button', { type: 'button', id: 'another', class: 'link' }, t(lang ? 'endAnother' : 'endAnotherText')))) : null);
+
+  // The article as squares, one per paragraph; a listed one jumps to its card. A mouse shortcut:
+  // the list and the Sections nav serve keyboard and screen reader users.
+  const map = h('div', { class: 'r-map', 'aria-hidden': 'true' },
+    h('div', { class: 'r-map-m' }, ...result.paragraphs.map((p) => {
+      const s = status(p);
+      return s === 'listed' ? h('a', { class: 'm-l', href: `#p-${p.index}`, tabindex: '-1' }) : h('i', { class: s === 'sourced' ? 'm-s' : 'm-x' });
+    })),
+    h('p', {}, t('mapNote')));
 
   const figures = [
     ['total', t('total'), total],
@@ -841,7 +872,7 @@ function renderReport() {
       h('p', { id: 'min-help' }, t('threshold', n)),
       h('p', { id: 'min-error', class: 'field-error' }))))));
 
-  els.report.replaceChildren(head, h('div', { class: 'r-body' }, doc, side));
+  els.report.replaceChildren(head, map, h('div', { class: 'r-body' }, doc, side));
 }
 
 const HIGHLIGHTS = ['sourced', 'listed', 'short'];
@@ -1122,9 +1153,22 @@ els.report.addEventListener('click', (event) => {
 });
 
 // Copies to the clipboard; when the browser refuses, shows the text selected for a manual copy.
-async function copy(text, doneKey) {
+// With a button, the button itself says "copied" for 2 s, its width locked so the row stays put.
+async function copy(text, doneKey, button) {
   try {
     await navigator.clipboard.writeText(text);
+    // A second click while it says "copied" copies again and leaves the first restore in charge.
+    if (button && !button.classList.contains('is-done')) {
+      const before = [...button.childNodes];
+      button.style.minWidth = `${button.offsetWidth}px`;
+      button.replaceChildren(icon(CHECK_ICON), t('copied'));
+      button.classList.add('is-done');
+      setTimeout(() => {
+        button.replaceChildren(...before);
+        button.classList.remove('is-done');
+        button.style.minWidth = '';
+      }, 2000);
+    }
     $('copy-fallback').replaceChildren();
     state.message = { key: doneKey, args: [] };
   } catch {
@@ -1139,10 +1183,27 @@ async function copy(text, doneKey) {
 }
 
 els.report.addEventListener('click', (event) => {
-  const id = event.target.closest('button')?.id;
+  const button = event.target.closest('button');
+  const id = button?.id;
   const r = state.report;
   if (id === 'copy-link') copy(`${location.origin}${location.pathname}${reportQuery(r.lang, r.title, r.result.minWords, state.ui, state.view)}`, 'copiedLink');
   else if (id === 'copy-talk') copy(talkPageText(state.report), 'copiedTalk');
+  else if (id === 'copy-report') copy(talkPageText(state.report), 'copiedTalk', button);
+  else if (id === 'another') {
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    (r.lang ? els.page : els.text).focus({ preventScroll: true });
+  }
+});
+
+// A map square scrolls to its paragraph and opens a list card. No hash navigation: it would fire
+// popstate, which reloads the report and closes the card again.
+els.report.addEventListener('click', (event) => {
+  const link = event.target.closest('.r-map a');
+  if (!link) return;
+  event.preventDefault();
+  const target = $(link.hash.slice(1));
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  target?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 });
 
 // The copy button sits outside the summary, so a click on it leaves the paragraph as it is.

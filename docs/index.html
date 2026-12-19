@@ -243,6 +243,21 @@
   #copy-fallback:not(:empty) { flex-basis: 100%; display: grid; gap: .5rem; font-size: .84rem; }
   #copy-fallback textarea { width: 100%; min-height: 7rem; border: 1px solid var(--line); border-radius: 8px; padding: .5rem 1rem; font-size: .84rem; }
 
+  /* report: paragraph map and closing row */
+  .r-map { padding: 1.5rem 2rem; border-bottom: 1px solid var(--line-soft); }
+  .r-map-m { display: flex; flex-wrap: wrap; gap: 3px; }
+  .r-map-m > * { width: .75rem; height: .75rem; border-radius: 2px; }
+  .r-map-m a:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .r-map p { margin: 1rem 0 0; font-size: .84rem; color: var(--muted); }
+  .item-d[id], .para[id] { scroll-margin-top: 1rem; }
+  .r-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+  .r-end-t { margin: 0; font-size: 1.25rem; font-weight: 700; }
+  .r-end-n { margin: 0; color: var(--ink-2); max-width: 36rem; }
+  .r-end-a { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1rem; }
+  .r-end-copy { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 0; border-radius: 8px; background: var(--ink); color: var(--card); padding: .5rem 1rem; font-weight: 600; cursor: pointer; }
+  .r-end-copy svg { width: 1.05rem; height: 1.05rem; flex: none; }
+  .r-end-copy.is-done { background: var(--green-tint); color: var(--ink); }
+
   /* report: body */
   .r-body { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; }
   .doc { padding: 2rem 2rem 2.5rem; border-right: 1px solid var(--line-soft); min-width: 0; }
@@ -376,7 +391,7 @@
     .figs { border: 1px solid var(--line); border-radius: 8px; }
     .figs > summary { display: list-item; cursor: pointer; padding: .5rem 1rem; font-weight: 600; font-size: .94rem; }
     .figs > div { padding: .5rem 1rem 1rem; }
-    .r-head, .out-msg { padding-inline: 1rem; }
+    .r-head, .out-msg, .r-map { padding-inline: 1rem; }
     .r-head { padding-block: 1rem; }
     .item-text, .para-text { line-height: 1.5; }
     .overview { columns: 1; }
