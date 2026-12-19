@@ -252,7 +252,7 @@
   .r-map-m a:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
   .r-map p { margin: 1rem 0 0; font-size: .84rem; color: var(--muted); }
   .item-d[id], .para[id] { scroll-margin-top: 1rem; }
-  .r-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+  .r-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin: 1.5rem -2rem 0; padding: 1.5rem 2rem 0; border-top: 1px solid var(--line); }
   .r-end-t { margin: 0; font-size: 1.25rem; font-weight: 700; }
   .r-end-n { margin: 0; color: var(--ink-2); max-width: 36rem; }
   .r-end-a { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1rem; }
@@ -410,6 +410,7 @@
     .item-text, .para-text { line-height: 1.5; }
     .item-sum, .para { padding: .75rem; }
     .item-d .item-actions { padding: 0 .75rem .75rem; }
+    .r-end { margin-inline: -1rem; padding-inline: 1rem; }
     .overview { columns: 1; }
     .maps button { grid-template-columns: 1fr; gap: .5rem; }
     .exbox > summary { padding-inline: 1rem; }
