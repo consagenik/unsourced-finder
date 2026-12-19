@@ -97,7 +97,6 @@ const STRINGS = {
     overviewShort: (n) => `Розділи (${n})`,
     stepDown: 'Менше на 5',
     stepUp: 'Більше на 5',
-    figuresSummary: (pct) => `${pct}% з джерелами`,
     percentLabel: 'абзаців мають джерело',
     total: 'Абзаців',
     sourced: 'З джерелами',
@@ -222,7 +221,6 @@ const STRINGS = {
     overviewShort: (n) => `Sections (${n})`,
     stepDown: 'Lower by 5',
     stepUp: 'Raise by 5',
-    figuresSummary: (pct) => `${pct}% with citations`,
     percentLabel: 'of paragraphs have a citation',
     total: 'Paragraphs',
     sourced: 'With citations',
@@ -846,7 +844,7 @@ function renderReport() {
   // Side column on a wide screen, always open; a folded block above the paragraphs below the
   // breakpoint, open only when the reader opened it.
   const side = h('aside', { class: 'side' }, h('div', { class: 'stick' }, h('details', { class: 'figs', open: narrow.matches && !state.figuresOpen ? null : '' },
-    h('summary', {}, t('figuresSummary', result.sourcedPercent)), h('div', {},
+    h('summary', {}, h('strong', {}, `${result.sourcedPercent}%`), ' ', h('span', {}, t('percentLabel'))), h('div', {},
     h('p', { class: 'lead' }, h('strong', {}, `${result.sourcedPercent}%`), t('percentLabel')),
     h('div', { class: 'split', 'aria-hidden': 'true' },
       ...[['sourced', result.sourcedParagraphs], ['listed', listed.length], ['short', short.length]]

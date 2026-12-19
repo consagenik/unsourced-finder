@@ -388,9 +388,14 @@
     /* the figures come first, folded, with the key figure in their summary */
     .side { order: -1; padding: 1.5rem 1rem 0; }
     .stick { position: static; }
-    .figs { border: 1px solid var(--line); border-radius: 8px; }
-    .figs > summary { display: list-item; cursor: pointer; padding: .5rem 1rem; font-weight: 600; font-size: .94rem; }
-    .figs > div { padding: .5rem 1rem 1rem; }
+    .figs > summary { display: flex; align-items: center; gap: .5rem; list-style: none; padding: 0; cursor: pointer; }
+    .figs > summary::-webkit-details-marker { display: none; }
+    .figs > summary strong { font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.1; }
+    .figs > summary span { color: var(--ink-2); font-size: .9rem; }
+    .figs > summary::after { content: ""; align-self: center; margin-left: auto; width: .45rem; height: .45rem; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: translateY(-25%) rotate(45deg); }
+    .figs[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
+    .figs > div { padding: 1rem 0 0; }
+    .figs .lead { display: none; }
     .r-head, .out-msg, .r-map { padding-inline: 1rem; }
     .r-head { padding-block: 1rem; }
     .item-text, .para-text { line-height: 1.5; }
