@@ -263,14 +263,14 @@
   /* report: body */
   .r-body { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; }
   .doc { padding: 2rem 2rem 2.5rem; border-right: 1px solid var(--line-soft); min-width: 0; }
-  .nav-c { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 2rem; }
+  .nav-c { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 1.5rem; }
   .nav-c summary { cursor: pointer; padding: .5rem 1rem; font-weight: 600; font-size: .94rem; }
   .overview { list-style: none; margin: 0; columns: 2; column-gap: 2rem; padding: .5rem 1rem 1rem; font-size: .88rem; }
   .overview li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line-soft); break-inside: avoid; }
   .overview a { color: var(--ink-2); text-decoration: none; overflow-wrap: anywhere; }
   .overview a:hover { color: var(--ink); text-decoration: underline; }
   .ov-n { color: var(--accent-text); font-weight: 600; }
-  .g-head { display: flex; align-items: baseline; gap: .5rem; font-size: 1.05rem; margin: 2rem 0 .5rem; scroll-margin-top: 1rem; overflow-wrap: anywhere; }
+  .g-head { display: flex; align-items: baseline; gap: .5rem; font-size: 1.05rem; margin: 1.5rem 0 .5rem; scroll-margin-top: 1rem; overflow-wrap: anywhere; }
   .nav-c + .g-head, .doc > .g-head:first-child { margin-top: 0; }
   .g-count { font-size: .78rem; color: var(--muted); font-weight: 500; }
   .lead-note { margin: 0 0 .5rem; font-size: .84rem; color: var(--muted); }
@@ -289,11 +289,11 @@
   .item-actions > a, .item-actions > button { display: inline-flex; align-items: center; gap: .5rem; }
   .item-actions svg { width: 1rem; height: 1rem; flex: none; }
   /* the report view switch: the hero's pills, left-aligned at the top of the column, one row at every width */
-  .seg-view { margin: 0 0 2rem; }
+  .seg-view { margin: 0 0 1.5rem; }
   .seg-view label { white-space: nowrap; }
   .seg-view + .g-head { margin-top: 0; }
   /* full view: every paragraph as a block, tinted by its status; a hidden status keeps only its text */
-  .paras { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .paras { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
   .para { padding: 1rem; border-left: 4px solid transparent; border-radius: 0 6px 6px 0; }
   .p-sourced { background: var(--green-tint); border-left-color: var(--green); }
   .p-listed { background: var(--accent-tint); border-left-color: var(--accent); }
@@ -408,6 +408,8 @@
     .r-head, .out-msg, .r-map { padding-inline: 1rem; }
     .r-head { padding-block: 1rem; }
     .item-text, .para-text { line-height: 1.5; }
+    .item-sum, .para { padding: .75rem; }
+    .item-d .item-actions { padding: 0 .75rem .75rem; }
     .overview { columns: 1; }
     .maps button { grid-template-columns: 1fr; gap: .5rem; }
     .exbox > summary { padding-inline: 1rem; }
